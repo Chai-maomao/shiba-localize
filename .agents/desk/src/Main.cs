@@ -222,7 +222,8 @@ internal partial class Desk : Window {
             body.Children.Add(options);
         }
         if(error!="")body.Children.Add(Info(error,true));
-        start=IconButton("\uE768","开始制作",()=>_=Begin(),true);start.IsEnabled=ready&&!busy;
+        start=IconButton("\uE768","开始制作",()=>_=ChooseProduction(),true);start.IsEnabled=ready&&!busy;
+        start.ToolTip="查看工作台的局限，选择在工作台或 Codex App 中制作。";
         start.Width=145;start.Height=45;start.HorizontalAlignment=HorizontalAlignment.Right;
         var app=IconButton("\uE8A7","交给 Codex App",()=>_=BeginApp());
         app.Height=45;app.IsEnabled=!busy&&!rollbackPending;app.Margin=Gap(right:10);
@@ -230,7 +231,7 @@ internal partial class Desk : Window {
         var buttons=Row(app,start);
         var bottom=new DockPanel{Margin=Gap(top:10)};
         DockPanel.SetDock(buttons,Dock.Right);bottom.Children.Add(buttons);
-        var note=Info((engine.ActiveApi is ApiProfile api?"工作台使用 "+api.Host+"，由服务商计费。":"工作台使用左侧模型设置。")+"\n交给 App 时，在新对话点发送，使用 App 设置。");
+        var note=Info((engine.ActiveApi is ApiProfile api?"工作台使用 "+api.Host+"，由服务商计费。":"工作台使用左侧模型设置。")+"\n点「开始制作」可比较两种方式，再决定在哪里制作。");
         note.Margin=Gap(right:12);bottom.Children.Add(note);Display(body,bottom);
     }
 }

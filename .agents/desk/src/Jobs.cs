@@ -250,9 +250,9 @@ internal partial class Desk {
             if(received.Count>0)_=Dispatcher.BeginInvoke(new Action(ContinueWaiting));
         }
     }
-    public void Screenshot(string dest){
+    public void Screenshot(string dest,FrameworkElement? content=null){
         UpdateLayout();
-        var content=(FrameworkElement)Content;
+        content??=(FrameworkElement)Content;content.UpdateLayout();
         var img=new RenderTargetBitmap((int)content.ActualWidth,(int)content.ActualHeight,96,96,PixelFormats.Pbgra32);
         img.Render(content);
         var e=new PngBitmapEncoder();e.Frames.Add(BitmapFrame.Create(img));

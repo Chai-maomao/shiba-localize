@@ -116,6 +116,14 @@ internal partial class Desk{
         engine.RoleModels["嵌字"]=new("worker-test-model","low");
         Require(Remember()&&ApiProfile.Load()!.Roles["嵌字"].Effort=="low","API role persistence");
         ReadPreferences();Populate();ProviderLabel();health.Text="自定义 API 已启用";Draw();Screenshot(Combine(root,"api-active.png"));
+        var previousSource=source;source=Combine(root,"dummy.png");
+        var dismiss=AnswerProduction(dialog=>{
+            Screenshot(Combine(root,"start-api.png"),(FrameworkElement)dialog.Content);
+            var tree=System.Windows.Markup.XamlWriter.Save(dialog.Details.Content);
+            Require(tree.Contains(profile.Host)&&tree.Contains("服务商计费")&&!tree.Contains(key)&&!tree.Contains(url),"start API host only");
+            PressChoice(dialog.Back);
+        });
+        await ChooseProduction();await dismiss;source=previousSource;
         if(loopback){
             string? mock=Rpc.TestFile;
             try{

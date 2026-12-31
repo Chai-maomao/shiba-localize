@@ -5,11 +5,46 @@ internal sealed partial class Engine {
     internal Task LoadFixture()=>Discover("mock-only.exe",CancellationToken.None);
 }
 internal partial class Desk{
+    Task AnswerProduction(Action<StartChoice> answer){
+        // Run inside the modal dispatcher, after layout and before any real work.
+        if(!preview||Engine.TestStorage==null)throw new Exception("mock only");
+        return Dispatcher.InvokeAsync(()=>{
+            var dialog=OwnedWindows.OfType<StartChoice>().Single();
+            try{
+                if(dialog.Target!=ProductionTarget.Cancel||!dialog.Back.IsCancel||
+                   dialog.DeskButton.IsDefault||dialog.AppButton.IsDefault||
+                   dialog.Back.Content.ToString()!="退出"||dialog.AppButton.Content.ToString()!="交给 Codex APP"||
+                   dialog.DeskButton.Content.ToString()!="在工作台中继续")throw new Exception("unsafe start defaults");
+                answer(dialog);
+            }finally{if(dialog.IsVisible)dialog.Close();}
+        },DispatcherPriority.ApplicationIdle).Task;
+    }
+    static void PressChoice(Button button)=>button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     internal async Task TestAppHandoff(string example){
         if(!preview||Engine.TestStorage==null)throw new Exception("mock only");
         current=null;source=example;mode="full";translateCover=true;translateSfx=false;
         Draw();Screenshot(Combine(engine.Root,"app-entry.png"));
-        await BeginApp();
+        int CountJobs()=>Directory.Exists(engine.Jobs)?Directory.GetDirectories(engine.Jobs).Length:0;
+        var before=CountJobs();
+        var exit=AnswerProduction(dialog=>{
+            Screenshot(Combine(engine.Root,"start-choice.png"),(FrameworkElement)dialog.Content);
+            PressChoice(dialog.Back);
+        });
+        PressChoice(start!);await exit;
+        var close=AnswerProduction(dialog=>{
+            dialog.Width=488;dialog.MaxHeight=375;dialog.UpdateLayout();
+            Screenshot(Combine(engine.Root,"start-small.png"),(FrameworkElement)dialog.Content);
+            if(dialog.Details.ScrollableHeight<=0||dialog.DeskButton.ActualHeight<38||
+               dialog.DeskButton.TranslatePoint(new Point(0,dialog.DeskButton.ActualHeight),(FrameworkElement)dialog.Content).Y>
+               ((FrameworkElement)dialog.Content).ActualHeight)throw new Exception("clipped start options");
+            dialog.Close();
+        });
+        await ChooseProduction();await close;
+        if(current!=null||busy||source!=example||mode!="full"||!translateCover||translateSfx||CountJobs()!=before)
+            throw new Exception("cancel must keep input without registration");
+        var app=AnswerProduction(dialog=>PressChoice(dialog.AppButton));
+        await ChooseProduction();await app;
+        if(CountJobs()!=before+1)throw new Exception("app registered more than once");
         if(current is not {AppBase:true,Phase:"SCOPE",DeskTools:false,ModelLed:true,TranslateCover:true,TranslateSfx:false} j||
            busy||running!=null||File.Exists(Combine(j.Dir,".desk-usage.json"))||Directory.Exists(Combine(j.Dir,"A"))||
            BridgeAction(j)!=null||compose!=null)throw new Exception("desktop handoff registration "+error);
@@ -41,6 +76,17 @@ internal partial class Desk{
         Screenshot(Combine(engine.Root,"app-review.png"));
         await ProcessJob(current,"approve");
         if(Job.Read(j.Dir).Phase!="REVIEW")throw new Exception("app approval ran in CLI");
+        current=null;source=example;mode="localize";translateCover=true;translateSfx=false;Draw();
+        var local=AnswerProduction(dialog=>PressChoice(dialog.DeskButton));
+        var work=ChooseProduction();await local;
+        using(var timeout=new CancellationTokenSource(35000)){
+            while(!work.IsCompleted&&(running==null||!engine.WaitingFor(running)))await Task.Delay(40,timeout.Token);
+            if(running==null||running.AppBase||!engine.Wake(running,"模拟继续"))throw new Exception("desktop choice missed CLI");
+            await work.WaitAsync(timeout.Token);
+        }
+        if(current is not {AppBase:false,Phase:"DONE",TranslateCover:true,TranslateSfx:false}||
+           CountJobs()!=before+2||busy)throw new Exception("desktop start choice");
+        mode="full";
         current=null;source="";translateCover=false;translateSfx=true;Draw();
     }
     public async Task TestMessageLinks(string root){
