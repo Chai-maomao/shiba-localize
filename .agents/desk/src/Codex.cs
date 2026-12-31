@@ -25,16 +25,17 @@ internal sealed partial class Rpc : IDisposable {
     bool closed;
     readonly ApiProfile? profile;
     internal string ErrorText(string text)=>profile==null?Fields.Brief(text):ApiProfile.Failure(text);
-    public Rpc(string? exe,string dir,bool scope,bool chief=false,ApiProfile? api=null,bool probe=false){
+    public Rpc(string? exe,string dir,bool scope,bool chief=false,ApiProfile? api=null,bool probe=false,bool setup=false){
         profile=api;
         if(exe==null)throw new DeskError("未找到 Codex CLI。");
         var si=new ProcessStartInfo(exe){WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardInput=true,RedirectStandardError=true,StandardInputEncoding=new UTF8Encoding(false),StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
-        foreach(var s in new[]{"app-server","--stdio","--disable","memories","-c","project_doc_max_bytes=0","-c","web_search=\"disabled\""})si.ArgumentList.Add(s);
+        if(setup&&(chief||api!=null||!scope||probe))throw new DeskError("环境准备只能使用独立的基座会话。");
+        foreach(var s in new[]{"app-server","--stdio","--disable","memories","-c","project_doc_max_bytes=0","-c",setup?"web_search=\"live\"":"web_search=\"disabled\""})si.ArgumentList.Add(s);
         if(!chief){si.ArgumentList.Add("--disable");si.ArgumentList.Add("multi_agent");}
         else foreach(var f in new[]{"hooks","computer_use","image_generation","goals"}){
             si.ArgumentList.Add("--disable");si.ArgumentList.Add(f);
         }
-        if(scope)foreach(var f in chief?new[]{"apps","plugins"}:new[]{"shell_tool","apps","plugins"}){si.ArgumentList.Add("--disable");si.ArgumentList.Add(f);}
+        if(scope)foreach(var f in chief||setup?new[]{"apps","plugins"}:new[]{"shell_tool","apps","plugins"}){si.ArgumentList.Add("--disable");si.ArgumentList.Add(f);}
         api?.Configure(si,probe);
         if(TestFile!=null&&File.Exists(Combine(AppContext.BaseDirectory,"dev-tests.enabled"))){
             si.FileName=@"C:\Python314\python.exe";si.ArgumentList.Clear();si.ArgumentList.Add("-X");si.ArgumentList.Add("utf8");si.ArgumentList.Add(TestFile);
@@ -387,11 +388,17 @@ internal sealed partial class Engine {
                 // One native parent for the whole conversation. Never run a stage verifier,
                 // parse READY, choose an editor, or fall back to managed dispatch here.
                 var message=prompt;
+                var attempted=new HashSet<string>();
                 while(true){
                     var began=DateTimeOffset.UtcNow;
                     var answer=await RunTurn(message);
                     ReportProgress();
                     if(j.Phase is "REVIEW" or "DONE")return answer;
+                    if(SetupRequest(answer,out var need)&&attempted.Add(need)){
+                        turn="";
+                        message=await PrepareEnvironment(j,need,ct);
+                        continue;
+                    }
                     var text=VisibleMessage(answer,false);
                     bool html=j.Phase=="LOCALIZE"&&await WaitForProof(j,began,text);
                     message=await Park(j,text.Length>0?text:"本轮已结束，可在原对话继续。",html,ct,question:!html);

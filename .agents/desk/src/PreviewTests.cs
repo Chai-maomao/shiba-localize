@@ -222,6 +222,10 @@ internal partial class Desk{
         using var ct=new CancellationTokenSource(TimeSpan.FromSeconds(110));
         var path=File.ReadAllText(Combine(source.Dir,"source.txt")).Trim();
         var job=await engine.Move(await engine.Start(path,"full",false,false,legacy:true),"declared");
+        foreach(var kind in new[]{"python","lama","fonts"})
+            if(!Engine.SetupRequest("SHIBA_SETUP "+kind,out var actual)||actual!=kind)throw new Exception("setup request");
+        foreach(var invalid in new[]{"SHIBA_SETUP other","SHIBA_SETUP lama\nextra","mock SHIBA_SETUP fonts"})
+            if(Engine.SetupRequest(invalid,out _))throw new Exception("unexpected setup request");
         if(!job.NativeCli||Engine.NativeTeam.Enabled(job,null))throw new Exception("native rollout in READ");
         var originalMock=Rpc.TestFile;
         try{
