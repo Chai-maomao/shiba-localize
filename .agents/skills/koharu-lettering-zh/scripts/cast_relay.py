@@ -116,7 +116,7 @@ def brief(job, s):
         if s["mode"] == "full":
             extra += "附页按本稿 附页.txt 识别，照常翻嵌，内部稿单放。"
         extra += (f"只交本稿正文成图和工程。正文放 交付/zh-cn/，从 001.jpg 连号。附页留存，不打包。\n"
-                  f"测字与差分工具按需使用：python -I -B -X utf8 {ps_path(SKILL / 'scripts' / 'cast_visual.py')} --help\n")
+                  f"可选批量对照 sheets、返修对照 changes、测字与差分：python -I -B -X utf8 {ps_path(SKILL / 'scripts' / 'cast_visual.py')} --help\n")
     else:
         where = base / "收尾"
         task = "你是合稿收尾岗。请按合稿清单恢复原书顺序，移除内部附页，从 000.jpg 重新编号，核对并交付全书。"

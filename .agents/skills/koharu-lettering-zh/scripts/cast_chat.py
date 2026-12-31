@@ -11,7 +11,11 @@ if __name__ == "__main__":
 from cast_flow import Fault, SKILL, acceptance, check_path, editor, jobdir, load, lock, require, step
 
 
-EDITOR_GUIDANCE = "译稿和嵌字稿按需对照工作流内的规范。给初译岗、嵌字岗的首条消息各附对应规范路径，提醒拿不准时回查。"
+EDITOR_GUIDANCE = (
+    "可亲自翻嵌，按难点分工。译稿和嵌字稿按需对照工作流内的规范。"
+    "另派初译岗、嵌字岗时，首条消息各附对应规范路径。"
+    "独审逐页核对原意和版面，可由同一位独立校对兼看。返修续原岗，复看改动及关联处。"
+)
 
 
 def check_channel(state):

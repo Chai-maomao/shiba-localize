@@ -86,6 +86,30 @@ class ModelRelay(unittest.TestCase):
                 self.assertNotIn(private,str(t))
         self.assertFalse((self.ver / "C").exists())
 
+    def test_same_native_editor_brief_and_optional_tools_in_both_clients(self):
+        from argparse import Namespace
+        self.prepare()
+        self.anonymous()
+        tickets = self.next()["tickets"]
+        state = flow.load(self.job)
+        direct = dict(state, entrypoint="codex", desk_tools=False)
+        from cast_relay import brief
+        for entry in tickets:
+            item = dict(direct, active_part=entry["key"])
+            self.assertEqual(entry["prompt"], brief(self.job, item))
+            self.assertIn("可由同一位独立校对兼看", entry["prompt"])
+            self.assertIn("sheets", entry["prompt"])
+            self.assertIn("changes", entry["prompt"])
+            work = self.ver / entry["key"] / "C/临时/汉化工作区"
+            self.assertFalse((work / "临时").exists())
+            args = Namespace(pages=[], clean="工程/{页}-clean.png", final="交付/zh-cn/{页}.jpg")
+            report = visual.sheets(work, args)
+            self.assertEqual(report["review"], [])
+            self.assertEqual([r["source"] for r in report["sheets"]],
+                             ["001.jpg", "003.jpg"] + (["004.jpg"] if entry["key"]==NAMES[0] else []))
+            self.assertTrue(Path(report["folder"]).is_relative_to(work / "临时"))
+        self.assertEqual(flow.load(self.job), state)
+
     def test_reverse_handoff_model_finishes_zero_based(self):
         self.prepare()
         self.anonymous()
