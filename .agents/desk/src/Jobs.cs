@@ -23,7 +23,7 @@ internal partial class Desk {
         bool active=busy&&running?.Dir==j.Dir;
         var focused=focusJobs.Contains(j.Dir);
         var label=TaskHeading(j,focused);
-        visible=j.Dir;var body=Stack(Layer(label,HeaderTools(j)),Info(Engine.Modes[j.Mode]+(j.Mode is "full" or "localize"?(j.TranslateCover?"　翻译封面":"　保留原封面")+(j.TranslateSfx?"　翻译拟声词":"　保留拟声词"):"")+"　"+Directory.GetCreationTime(j.Dir).ToString("yyyy.MM.dd HH:mm")+"　"+(j.Version>0?"第 "+j.Version+" 版":"")));
+        visible=j.Dir;var body=Stack(j.AppBase?label:Layer(label,HeaderTools(j)),Info(Engine.Modes[j.Mode]+(j.Mode is "full" or "localize"?(j.TranslateCover?"　翻译封面":"　保留原封面")+(j.TranslateSfx?"　翻译拟声词":"　保留拟声词"):"")+"　"+Directory.GetCreationTime(j.Dir).ToString("yyyy.MM.dd HH:mm")+"　"+(j.Version>0?"第 "+j.Version+" 版":"")));
         var phases=StageOrder(j);
         var timeline=new System.Windows.Controls.Primitives.UniformGrid{Rows=1,Margin=Gap(top:15,bottom:14)};
         var step=Array.IndexOf(phases,j.Phase);
@@ -33,10 +33,12 @@ internal partial class Desk {
             caption.HorizontalAlignment=HorizontalAlignment.Center;caption.Margin=Gap(top:8);
             var line=new Border{Height=2,Background=ColorOf(i<step||j.Phase=="DONE"?Accent:BorderColor),Margin=new(i==0?45:0,0,i==phases.Length-1?45:0,0)};
             var dot=StepDot(i+1,i<step||j.Phase=="DONE",i==step);
-            timeline.Children.Add(ReviewStep(j,stage,Stack(Layer(line,dot),caption),i<=step));
+            var node=Stack(Layer(line,dot),caption);
+            timeline.Children.Add(j.AppBase?node:ReviewStep(j,stage,node,i<=step));
         }
         if(!focused)body.Children.Add(timeline);
         else body.Children[1].Visibility=Visibility.Collapsed;
+        if(j.AppBase){AppPage(j,body);return;}
         var message=notices.GetValueOrDefault(j.Dir,"");
         bool waiting=engine.WaitingFor(j);
         var last=active||message!=""?null:ReadCheckpoint(j);
@@ -208,7 +210,7 @@ internal partial class Desk {
         busy=false;await ProcessJob(current,"resume");
     }
     async Task ProcessJob(Job j,string command,string? reply=null){
-        if(busy||rollbackPending)return;
+        if(j.AppBase||busy||rollbackPending)return;
         if(!ready&&!preview&&command!="reopen"&&!(command=="continue"&&j.ResumePhase is "DONE" or "REVIEW")){await Check();if(!ready){MessageBox.Show(this,health.Text,Title);return;}}
         if(busy||rollbackPending)return;
         if(command=="reopen"&&MessageBox.Show(this,"回到人物稿编辑阶段？旧版成果会保留，重新定稿后会从日文制页开始制作新版本。",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;

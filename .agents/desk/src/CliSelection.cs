@@ -1,7 +1,13 @@
 namespace Shiba;
 
-internal sealed record CliLocation(string Exe,bool Desktop){
+internal sealed record CliLocation(string Exe,bool Desktop,string Version=""){
     public string Label=>Desktop?"桌面内置 CLI":"独立 CLI（备用）";
+    public string Caption=>Version==""?Label:Label+" "+Version;
+    internal CliLocation WithVersion(string output){
+        var token=output.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1)??"";
+        return this with{Version=token.Length<=64&&System.Text.RegularExpressions.Regex.IsMatch(token,
+            @"^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.+-]+)?$")?token:""};
+    }
 }
 internal sealed partial class Engine {
     internal CliLocation? SelectedCli {get;private set;}
@@ -42,13 +48,14 @@ internal sealed partial class Engine {
         var errors=new List<string>();
         CliLocation? signedOut=null;
         SelectedCli=null;CliInfo="";
-        foreach(var client in candidates){
+        foreach(var candidate in candidates){
             using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(25));
             try{
                 var ct=timeout.Token;
-                var version=await Run(client.Exe,Empty,["--version"],ct);
+                var version=await Run(candidate.Exe,Empty,["--version"],ct);
                 if(version.Code!=0||!version.Out.StartsWith("codex-cli ",StringComparison.OrdinalIgnoreCase))
                     throw new DeskError("无法识别 CLI 版本");
+                var client=candidate.WithVersion(version.Out);
                 if(ActiveApi is ApiProfile profile){
                     SelectedCli=client;
                     CliInfo=client.Label+"   "+Fields.Brief(version.Out,80)+"\n"+profile.Host+"   "+Model;
@@ -65,7 +72,7 @@ internal sealed partial class Engine {
                 return null;
             }catch(Exception e){
                 var reason=e switch{DeskError=>e.Message,OperationCanceledException=>"连接超时",_=>"无法启动或读取模型列表"};
-                errors.Add(client.Label+" "+reason);
+                errors.Add(candidate.Label+" "+reason);
             }
         }
         SelectedCli=signedOut;

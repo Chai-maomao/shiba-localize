@@ -26,6 +26,10 @@ for line in sys.stdin:
         job=Path(cfg["cwd"])
         assert Path(__file__).parent==job.parent.parent and job.parent.name==".cast-jobs"
         assert "工作台中的 Codex CLI 基座" in cfg["developerInstructions"]
+        card, = [row for row in cfg["developerInstructions"].splitlines() if row.startswith("本稿协作")]
+        assert "fork_turns=none" in card and "letter_*" in card and "draft_*" in card
+        assert "source_*" in card and "layout_*" in card and "chief_*" not in card and "bind_*" not in card
+        assert "gpt-6.3-astra low" in card and "gpt-6.1-terra high" in card
         assert cfg["config"]["agents"]["max_depth"]>=2 and "baseInstructions" not in cfg
         assert cfg["runtimeWorkspaceRoots"]==[str(job)]
         emit({"id":r["id"],"result":{"thread":{"id":"sample"},"model":cfg["model"],"instructionSources":[],
@@ -46,7 +50,8 @@ for line in sys.stdin:
             sys.path.insert(0,str(job.parent.parent/".agents"/"skills"/"koharu-lettering-zh"/"scripts"))
             import cast_flow
             if "加载工作流" in message:
-                assert "declared" in message and "status" in message and "模拟原稿" not in message
+                assert "declared" in message and "--version 0 --next" in message and "status" in message and "模拟原稿" not in message
+                assert "原生子智能体" in message and "独立校对" in message
                 cast_flow.step(job,"declared",0)
                 event("item/completed",item={"type":"commandExecution","exitCode":0})
                 report("这是一条模拟问题，等待用户答复。")
@@ -58,9 +63,25 @@ for line in sys.stdin:
                     emit({"method":method,"params":{"threadId":t,**props}})
                 worker(lane,"turn/started",turn={"id":"sub"})
                 if lane=="chief_1":
-                    worker(lane,"item/started",item={"type":"subAgentActivity","kind":"started","agentThreadId":"letter","agentPath":"/root/chief_1/letter_a"})
-                    worker("letter","item/completed",item={"type":"agentMessage","text":"嵌字自报"})
-                    worker("letter","turn/completed",turn={"status":"completed"})
+                    # Interleave two production ranges and a blind reader, then resume just the reader.
+                    for child in ("letter_a","letter_b","layout_review"):
+                        metadata = {"model":"gpt-6.3-astra","reasoningEffort":"disabled"} if child=="layout_review" else {}
+                        worker(lane,"item/started",item={"type":"subAgentActivity","kind":"started","agentThreadId":child,"agentPath":"/root/chief_1/"+child,**metadata})
+                        worker(child,"turn/started",turn={"id":"pass1"})
+                        worker(child,"item/started",item={"type":"imageView"})
+                    for child in ("layout_review","letter_b","letter_a"):
+                        for amount in (100,100,80):
+                            worker(child,"thread/tokenUsage/updated",turnId="pass1",tokenUsage={
+                                "total":{"totalTokens":amount,"inputTokens":90,"cachedInputTokens":40,"outputTokens":10},
+                                "last":{"inputTokens":90 if amount==100 else 999}})
+                        worker(child,"item/completed",item={"type":"agentMessage","text":"岗位自报 "+child})
+                        worker(child,"turn/completed",turn={"status":"completed"})
+                    worker("layout_review","turn/started",turn={"id":"pass2"})
+                    worker("layout_review","item/started",item={"type":"imageView"})
+                    worker("layout_review","thread/tokenUsage/updated",turnId="pass2",tokenUsage={
+                        "total":{"totalTokens":160,"inputTokens":140,"cachedInputTokens":70,"outputTokens":20},
+                        "last":{"inputTokens":50}})
+                    worker("layout_review","turn/completed",turn={"status":"completed"})
                 cast_flow.step(job,op,1)
                 worker(lane,"item/completed",item={"type":"commandExecution","exitCode":0})
                 worker(lane,"item/completed",item={"type":"agentMessage","text":"岗位自报 "+lane})

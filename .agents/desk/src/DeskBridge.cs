@@ -179,6 +179,7 @@ internal partial class Desk {
     string? BridgeAction(Job? job){
         if(!BridgeReady)return null;
         if(job==null)return !busy&&current==null&&source!=""&&mode=="full"?"start":null;
+        if(job.AppBase)return null;
         if(busy){
             if(job!=running||cancel==null||cancel.IsCancellationRequested||
                job.Phase is not ("READ" or "DESIGN" or "SPLIT" or "LOCALIZE" or "MERGE")||job.AtEnd)return null;
@@ -220,11 +221,13 @@ internal partial class Desk {
         string state=job==null?(busy?"starting":"idle"):
             active?(engine.WaitingFor(job)?(engine.WaitingForHtml?"html":"standby"):"running"):
             job.Phase=="REVIEW"?"review":job.Phase=="DONE"?"done":job.AtEnd?"boundary":
-            NeedsDesk(job)?"question":"paused";
+            job.AppBase?"app":NeedsDesk(job)?"question":"paused";
         object? reported=null;
         if(active&&counts.TryGetValue(job!.Dir,out var c)&&c.total>0&&c.count>=0&&c.count<=c.total)
             reported=new{current=c.count,total=c.total};
-        return new{schema=BridgeSchema,ok=true,ready=BridgeReady,busy,state,id=job?.Id,
+        var cli=engine.SelectedCli is {} client ? new{channel=client.Desktop?"desktop":"standalone",
+            version=client.Version,backend=engine.ActiveApi==null?"codex":"api"}:null;
+        return new{schema=BridgeSchema,ok=true,ready=BridgeReady,busy,state,id=job?.Id,cli,appBase=job?.AppBase==true,
                    phase=job?.Phase,version=job?.Version,action,ticket=TicketFor(action,job),reported};
     }
     static bool Flag(JsonElement q,string key){

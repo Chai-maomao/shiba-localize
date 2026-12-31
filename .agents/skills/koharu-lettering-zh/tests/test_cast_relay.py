@@ -3,7 +3,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
-import json, shutil, sys, unittest
+import json, os, shutil, subprocess, sys, unittest
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -92,6 +93,7 @@ class ModelRelay(unittest.TestCase):
         self.anonymous()
         tickets = self.next()["tickets"]
         state = flow.load(self.job)
+        self.assertIn("本稿协作", self.next()["sender_note"])
         direct = dict(state, entrypoint="codex", desk_tools=False)
         from cast_relay import brief
         for entry in tickets:
@@ -108,6 +110,102 @@ class ModelRelay(unittest.TestCase):
             self.assertEqual([r["source"] for r in report["sheets"]],
                              ["001.jpg", "003.jpg"] + (["004.jpg"] if entry["key"]==NAMES[0] else []))
             self.assertTrue(Path(report["folder"]).is_relative_to(work / "临时"))
+        self.assertEqual(flow.load(self.job), state)
+
+    def test_cli_start_returns_the_first_ticket_in_one_request(self):
+        flow.start(self.job, self.src, "localize", desk_tools=True, model_led=True)
+        got = subprocess.run([sys.executable, "-B", "-X", "utf8", flow.__file__, "declared",
+                              str(self.job), "--version", "0", "--next"],
+                             capture_output=True, encoding="utf8", timeout=20, check=True)
+        envelope = json.loads(got.stdout)
+        self.assertEqual(envelope, self.next())
+        self.assertEqual(envelope["action"], "native_task")
+        self.assertEqual(envelope["phase"], "SPLIT")
+        self.assertEqual(len(flow.load(self.job)["milestones"]), 1)
+
+    def test_app_handoff_matches_direct_and_does_not_run_until_sent(self):
+        cli = [sys.executable, "-B", "-X", "utf8", flow.__file__]
+        def call(command, *args):
+            return subprocess.run(cli+[command, str(self.job), *args], capture_output=True,
+                                  encoding="utf8", timeout=20, check=True).stdout.strip()
+        self.assertEqual(call("start", "--chat", "--desk-app", "--source", str(self.src),
+                              "--mode", "full", "--translate-cover", "--no-translate-sfx"), "SCOPE")
+        self.assertFalse((self.job / "A").exists())
+        state = flow.load(self.job)
+        self.assertEqual(state["entrypoint"], "codex")
+        self.assertTrue(state["desk_app"] and state["model_led"] and state["translate_cover"])
+        self.assertFalse(state["translate_sfx"] or state.get("native_cli") or state.get("desk_tools"))
+        thread = "12345678-0000-4000-a000-123456789abc"
+        with patch.dict(os.environ, CODEX_THREAD_ID=thread):
+            initial = json.loads(call("app", "--next"))
+            self.assertEqual(initial, self.next())
+            self.assertEqual(initial["action"], "create_thread")
+            self.assertNotIn(thread, str(initial))
+            self.assertEqual(flow.load(self.job)["app_thread"], thread)
+            self.assertEqual(chat.receive_app(self.job)["action"], "resume")
+        with patch.dict(os.environ, CODEX_THREAD_ID="12345678-0000-4000-a000-123456789def"):
+            occupied = chat.receive_app(self.job)
+            self.assertEqual(occupied["action"], "open_thread")
+            self.assertEqual(occupied["thread"], thread)
+            self.assertNotIn("prompt", occupied)
+        (self.job / "A" / flow.MD).write_text("模拟人物", encoding="utf8")
+        for command, action in [("submit-a", "review"), ("approve", "create_thread"),
+                                ("submit-b", "create_thread"), ("submit-s", "create_threads"),
+                                ("submit-c2", "create_threads"), ("submit-c1", "create_thread"),
+                                ("submit-m", "done")]:
+            self.submit(command)
+            reply = self.next()
+            self.assertEqual(reply["action"], action)
+            self.assertEqual(flow.load(self.job)["app_thread"], thread)
+            self.assertNotIn(thread, str(reply))
+            if command == "submit-s":
+                self.assertEqual([t["key"] for t in reply["tickets"]], list(NAMES))
+        self.assertIn("汉化交付", reply["files"])
+
+    def test_app_id_is_optional_and_held_apart_from_other_jobs(self):
+        with patch.dict(os.environ, CODEX_THREAD_ID="not-a-thread?prompt=untrusted"):
+            for mode in ("ja", "md", "localize"):
+                folder = self.home / mode
+                flow.start(folder, self.src, mode, chat=True, model_led=True, desk_app=True)
+                result = chat.receive_app(folder)
+                self.assertEqual(result["phase"], "SPLIT" if mode == "localize" else "READ")
+                self.assertEqual(result["action"], "create_thread")
+                self.assertNotIn("app_thread", flow.load(folder))
+                self.assertEqual(chat.receive_app(folder)["action"], "resume")
+        for mode in ("cli", "direct", "api"):
+            folder = self.home / mode
+            flow.start(folder, self.src, "md", desk_tools=mode!="direct", chat=mode=="direct", model_led=mode!="api")
+            with self.assertRaisesRegex(flow.Fault, "OTHER_ENTRY"):
+                chat.receive_app(folder)
+            self.assertEqual(flow.load(folder)["phase"], "SCOPE")
+
+    def test_app_duplicate_launch_only_issues_one_first_ticket(self):
+        flow.start(self.job, self.src, "localize", chat=True, model_led=True, desk_app=True)
+        with patch.dict(os.environ, CODEX_THREAD_ID=""), ThreadPoolExecutor(max_workers=2) as pool:
+            attempts = list(pool.map(chat.receive_app, [self.job, self.job]))
+        self.assertEqual(sorted(t["action"] for t in attempts), ["create_thread", "resume"])
+        self.assertEqual(flow.load(self.job)["version"], 1)
+
+    def test_concurrent_editors_have_separate_full_page_proofs_and_local_page_numbers(self):
+        from argparse import Namespace
+        self.prepare()
+        self.anonymous()
+        state = flow.load(self.job)
+        folders = [self.ver / part / "C/临时/汉化工作区" for part in NAMES]
+        def run(root):
+            return visual.sheets(root, Namespace(pages=[], clean="工程/{页}-clean.png",
+                                final="交付/zh-cn/{页}.jpg"))
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first, second = pool.map(run, folders)
+        self.assertNotEqual(first["folder"], second["folder"])
+        for root, result in zip(folders, (first, second)):
+            self.assertTrue(Path(result["folder"]).is_relative_to(root))
+            self.assertEqual(result["sheets"][1]["source"], "003.jpg")
+            self.assertEqual(result["review"], [])
+            with Image.open(Path(result["folder"]) / "002.png") as sheet:
+                self.assertEqual(sheet.size, (205,150))
+                with Image.open(root / "原稿/003.jpg") as original:
+                    self.assertEqual(sheet.getpixel((99,149)), original.getpixel((99,149)))
         self.assertEqual(flow.load(self.job), state)
 
     def test_reverse_handoff_model_finishes_zero_based(self):

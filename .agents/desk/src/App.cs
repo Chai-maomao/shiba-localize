@@ -43,6 +43,7 @@ internal static class Tests {
                 var src=Combine(root,"模拟原稿");
                 Directory.CreateDirectory(src);
                 foreach(var f in Directory.GetFiles(Combine(root,"body","zh-cn")))File.Copy(f,Combine(src,GetFileName(f)));
+                await win.TestAppHandoff(src);
                 // Fake a complete native parent conversation without any manuscript-derived artifacts.
                 // It must keep the same RPC across the question and perform no desktop submissions.
                 var led=await engine.Start(src,"localize");
@@ -65,11 +66,18 @@ internal static class Tests {
                         if(result.Phase!="DONE"||!result.ModelLed||Directory.Exists(result.Workspace)||
                            string.Join(",",nodes)!="SPLIT,LOCALIZE对象一,LOCALIZE对象二,MERGE,DONE")
                             throw new Exception("native relay "+string.Join(",",nodes));
-                        if(speakers.Count!=5||!speakers.Contains("SPLIT=Codex · 分段插页")||
-                           !speakers.Contains("LOCALIZE对象一=Codex · 嵌字 · 对象一")||
+                        if(speakers.Count!=7||!speakers.Contains("SPLIT=Codex · 分段插页")||
+                           speakers.Count(x=>x=="LOCALIZE对象一=Codex · 嵌字 · 对象一")!=2||
+                           !speakers.Contains("LOCALIZE对象一=Codex · 版面校对 · 对象一")||
                            !speakers.Contains("LOCALIZE对象二=Codex · 汉化主编 · 对象二")||
                            !speakers.Contains("MERGE=Codex · 合稿收尾"))
                             throw new Exception("native role messages "+string.Join(",",speakers));
+                        var receipt=File.ReadAllText(UsageBook.Report(led.Dir));
+                        if(UsageBook.Total(led.Dir)!=360||!receipt.Contains("单次输入峰值 90　看图 2　用量更新 2")||
+                           !receipt.Contains("桌面内置 CLI 0.0.1-alpha.2")||!receipt.Contains("CLI 上报 无模型或强度信息")||
+                           !receipt.Contains("派工配置 gpt-6.3-astra · low　CLI 上报 gpt-6.3-astra · disabled")||
+                           !receipt.Contains("新增输入 70　缓存输入 70　输出 20"))
+                            throw new Exception("native worker accounting "+receipt);
                     }finally{engine.ReportedStage-=Track;engine.Activity-=Hear;}
                 }
                 var opted=await engine.Start(src,"localize",true,legacy:true);

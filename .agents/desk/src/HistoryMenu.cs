@@ -89,7 +89,8 @@ internal partial class Desk {
         hide.Click+=(_,_)=>ToggleRecent(job,true);
         var remove=new MenuItem{Header="删除对话记录…",Foreground=ColorOf(Rose),Icon=Glyph("\uE74D",14,Rose)};
         remove.Click+=(_,_)=>ConfirmHistoryRemoval(job,null,this);
-        menu.Items.Add(hide);menu.Items.Add(new Separator());menu.Items.Add(remove);
+        menu.Items.Add(hide);
+        if(!job.AppBase){menu.Items.Add(new Separator());menu.Items.Add(remove);}
         menu.Opened+=(_,_)=>hide.IsEnabled=running?.Dir!=job.Dir;
         card.ContextMenu=menu;
         var more=ButtonFor(Glyph("\uE712",15,Gray),()=>{},false,true);

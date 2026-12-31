@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 import tempfile
 import threading
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -96,6 +97,34 @@ class CliTest(unittest.TestCase):
             result = self.invoke("doctor", "--offline", include_root=False)
             self.assertEqual(result["missing"], [])
             self.assertFalse(result["live"]["connected"])
+
+    def test_cli_diagnostics_are_optional_and_only_include_public_fields(self):
+        status = fake_live()
+        with patch.object(cli, "exchange", return_value=status):
+            self.assertNotIn("cli", self.invoke("live"))
+            status["cli"] = dict(channel="desktop", backend="codex", version="0.0.1-alpha.5.1", exe=SECRET)
+            self.assertEqual(self.invoke("live")["cli"],
+                             dict(channel="desktop", backend="codex", version="0.0.1-alpha.5.1"))
+            self.assertIn("桌面内置 CLI 0.0.1-alpha.5.1", self.invoke("live", "--text"))
+            self.assertIn("桌面内置 CLI", cli.cli_caption(cli.doctor(self.root, SimpleNamespace(offline=False))["live"]))
+            status["cli"].update(channel="standalone", backend="api", version="1.2.3")
+            self.assertIn("独立 CLI 1.2.3 · 自定义 API", self.invoke("live", "--text"))
+            for key in ("version", "channel", "backend"):
+                with patch.dict(status["cli"], {key: SECRET}):
+                    self.assertNotIn("cli", self.invoke("live"))
+
+    def test_app_state_never_reports_a_cli_action_or_private_thread(self):
+        state = fake_status()
+        state.update(entrypoint="codex", desk_app=True, model_led=True, app_thread=SECRET)
+        write(self.job / "status.json", state)
+        self.assertEqual(self.invoke("status", KEY, "--offline")["state"], "app")
+        report = dict(fake_live("app", None), appBase=True, appThread=SECRET)
+        with patch.object(cli, "exchange", return_value=report):
+            self.assertIn("Codex App", self.invoke("live", "--text"))
+            self.assertTrue(self.invoke("live")["app_base"])
+            self.assertIsNone(self.invoke("live")["ticket"])
+            report.update(action="continue", ticket=TICKET)
+            self.assertEqual(self.invoke("live", code=5)["code"], "PROTOCOL")
 
     def test_resume_progress_kept_separate_from_exports(self):
         r = dict(schema=1, phase="LOCALIZE", version=1, epoch="", state="running",

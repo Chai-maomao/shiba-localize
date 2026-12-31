@@ -1,10 +1,48 @@
 using System.Windows.Documents;
 namespace Shiba;
 internal sealed partial class Engine {
-    internal void SelectedTestClient()=>SelectedCli=new("mock-only.exe",true);
+    internal void SelectedTestClient()=>SelectedCli=new CliLocation("mock-only.exe",true).WithVersion("codex-cli 0.0.1-alpha.2\n");
     internal Task LoadFixture()=>Discover("mock-only.exe",CancellationToken.None);
 }
 internal partial class Desk{
+    internal async Task TestAppHandoff(string example){
+        if(!preview||Engine.TestStorage==null)throw new Exception("mock only");
+        current=null;source=example;mode="full";translateCover=true;translateSfx=false;
+        Draw();Screenshot(Combine(engine.Root,"app-entry.png"));
+        await BeginApp();
+        if(current is not {AppBase:true,Phase:"SCOPE",DeskTools:false,ModelLed:true,TranslateCover:true,TranslateSfx:false} j||
+           busy||running!=null||File.Exists(Combine(j.Dir,".desk-usage.json"))||Directory.Exists(Combine(j.Dir,"A"))||
+           BridgeAction(j)!=null||compose!=null)throw new Exception("desktop handoff registration "+error);
+        var root=Combine(engine.Root,"项目 & 书 # + %");
+        var link=AppHandoff.Link(root,j)??throw new Exception("missing draft link");
+        var args=link.Query.TrimStart('?').Split('&').Select(part=>part.Split('=',2))
+            .ToDictionary(x=>x[0],x=>Uri.UnescapeDataString(x[1]));
+        if(link.Scheme!="codex"||link.Host!="new"||args.Count!=2||args["path"]!=root||
+           args["prompt"].Contains(GetFileName(example))||!args["prompt"].Contains("app .cast-jobs/"+j.Id+" --next")||
+           args["prompt"].Contains("--source")||link.Fragment!="")throw new Exception("draft link encoding or privacy");
+        Screenshot(Combine(engine.Root,"app-pending.png"));
+        const string id="12345678-0000-4000-8000-123456789abc";
+        void Report(string phase,string thread){
+            File.WriteAllText(Combine(j.Dir,"status.json"),JsonSerializer.Serialize(new{
+                phase,mode="full",version=0,entrypoint="codex",desk_app=true,app_thread=thread,
+                translate_cover=true,translate_sfx=false,model_led=true,split_editors=true}));
+            RefreshAppJob();
+        }
+        using(var writer=new FileStream(Combine(j.Dir,"status.json"),FileMode.Open,FileAccess.Write,FileShare.ReadWrite|FileShare.Delete))
+            if(Job.Read(j.Dir)!=j)throw new Exception("status reader blocks replacement");
+        Report("READ","codex://new?prompt=other");
+        if(current?.Phase!="READ"||AppHandoff.Link(root,current)!=null)throw new Exception("app should not spawn replacement");
+        Directory.CreateDirectory(Combine(j.Dir,"A"));
+        File.WriteAllText(j.Markdown,"模拟稿");
+        Report("REVIEW",id);
+        if(current?.Phase!="REVIEW"||AppHandoff.Link(root,Job.Read(j.Dir))?.AbsoluteUri!="codex://threads/"+id||
+           compose!=null||BridgeAction(current)!=null||!TaskArtifacts(current).Any(f=>f.File==j.Markdown))
+            throw new Exception("return link or file access");
+        Screenshot(Combine(engine.Root,"app-review.png"));
+        await ProcessJob(current,"approve");
+        if(Job.Read(j.Dir).Phase!="REVIEW")throw new Exception("app approval ran in CLI");
+        current=null;source="";translateCover=false;translateSfx=true;Draw();
+    }
     public async Task TestMessageLinks(string root){
         if(!preview||Engine.TestStorage==null)throw new Exception("mock only");
         var dir=Combine(root,"link-fixture",Guid.NewGuid().ToString("N"));

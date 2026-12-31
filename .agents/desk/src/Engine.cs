@@ -4,6 +4,8 @@ internal sealed class DeskError(string message,string code="",string revision=""
     public string Revision {get;}=revision;
 }
 internal sealed record Job(string Dir, string Phase, string Mode, int Version, bool TranslateCover=false,bool TranslateSfx=false,string ResumePhase="",string Epoch="",bool DeskTools=false,bool StudySheets=false,bool NativeCli=false,bool ModelLed=false,bool SplitEditors=false,string Part="") {
+    public bool AppBase {get;init;}
+    public string AppThread {get;init;}="";
     public bool AtEnd=>ResumePhase!="";
     public string Id=>GetFileName(Dir);
     public string Edition=>Combine(Dir,$"v{Version:000}");
@@ -22,7 +24,10 @@ internal sealed record Job(string Dir, string Phase, string Mode, int Version, b
     public string Label=>File.Exists(Combine(Dir,".desk-name"))?File.ReadAllText(Combine(Dir,".desk-name")).Trim():"任务 "+Id[..Math.Min(8,Id.Length)];
     public static Job Read(string dir)=>Read(dir,out _);
     internal static Job Read(string dir,out (string Phase,string Part,string Completed)[] stages){
-        using var doc=JsonDocument.Parse(File.ReadAllBytes(Combine(dir,"status.json")));
+        // The CLI and App publish complete snapshots by atomic replacement.
+        // Keep this snapshot readable without holding up a concurrent rename.
+        using var file=new FileStream(Combine(dir,"status.json"),FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);
+        using var doc=JsonDocument.Parse(file);
         var s=doc.RootElement;
         var marks=s.Get("milestones");
         stages=marks.ValueKind!=JsonValueKind.Array?[]:marks.EnumerateArray()
@@ -31,7 +36,10 @@ internal sealed record Job(string Dir, string Phase, string Mode, int Version, b
         var j=new Job(dir,s.GetProperty("phase").GetString()!,s.GetProperty("mode").GetString()!,s.GetProperty("version").GetInt32(),s.Get("translate_cover").ValueKind==JsonValueKind.True,s.Get("translate_sfx").ValueKind==JsonValueKind.True,s.S("resume_phase"),s.S("epoch"),
             s.Get("desk_tools").ValueKind==JsonValueKind.True,s.S("mode")=="full"&&s.Get("study_sheets").ValueKind==JsonValueKind.True,
             s.Get("native_cli").ValueKind==JsonValueKind.True,s.Get("model_led").ValueKind==JsonValueKind.True,
-            s.Get("split_editors").ValueKind==JsonValueKind.True,s.S("active_part"));
+            s.Get("split_editors").ValueKind==JsonValueKind.True,s.S("active_part")){
+                AppBase=s.Get("desk_app").ValueKind==JsonValueKind.True&&s.S("entrypoint")=="codex",
+                AppThread=Guid.TryParseExact(s.S("app_thread"),"D",out var thread)&&thread!=Guid.Empty?thread.ToString("D"):""
+            };
         if(!Engine.StageNames.ContainsKey(j.Phase)||!Engine.Modes.ContainsKey(j.Mode)||j.Version is <0 or >9999) throw new DeskError("任务状态不完整。");
         return j;
     }
@@ -123,17 +131,20 @@ internal sealed partial class Engine {
         }
         return r.Out;
     }
-    public async Task<Job> Start(string source,string mode,bool translateCover=false,bool translateSfx=true,bool legacy=false){
+    public async Task<Job> Start(string source,string mode,bool translateCover=false,bool translateSfx=true,bool legacy=false,bool appBase=false){
         if(!Modes.ContainsKey(mode))throw new DeskError("请选择制作范围。");
         var dir=Combine(Jobs,Guid.NewGuid().ToString("N"));
         var options=new List<string>{"--source",source,"--mode",mode};
-        options.Add("--desk-tools");
-        if(!legacy)options.Add(ActiveApi==null?"--model-led":"--split-editors");
-        if(ActiveApi==null&&mode is "full" or "localize")options.Add("--native-cli");
+        if(appBase)options.AddRange(["--chat","--desk-app"]);
+        else{
+            options.Add("--desk-tools");
+            if(!legacy)options.Add(ActiveApi==null?"--model-led":"--split-editors");
+            if(ActiveApi==null&&mode is "full" or "localize")options.Add("--native-cli");
+        }
         if(translateCover&&mode is "full" or "localize")options.Add("--translate-cover");
         if(mode is "full" or "localize")options.Add(translateSfx?"--translate-sfx":"--no-translate-sfx");
         await Control(dir,"start",options.ToArray());
-        UsageBook.Start(dir);
+        if(!appBase)UsageBook.Start(dir);
         File.WriteAllText(Combine(dir,".desk-name"),GetFileName(TrimEndingDirectorySeparator(source)));
         return Job.Read(dir);
     }
@@ -163,6 +174,7 @@ internal sealed partial class Engine {
         await InvokeTool(j,"汉化","","","",[],ct,true,native:UseNative(j));
     }
     public async Task<Job> Advance(Job job,CancellationToken ct,string? reply=null){
+        if(job.AppBase)throw new DeskError("本任务由 Codex App 接手，请回原对话继续。");
         if(job.ModelLed)return await ContinueCli(job,ct,reply);
         try{return await AdvanceStage(job,ct,reply);}
         catch(DeskError e) when(e.Code=="NATIVE_UNAVAILABLE"&&UseNative(job)){

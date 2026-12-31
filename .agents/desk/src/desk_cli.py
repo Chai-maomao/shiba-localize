@@ -204,6 +204,8 @@ def status_of(folder):
         ensure(number(count, 999) > 0)
     flags = {}
     if raw.get("model_led"): flags["model_led"] = True
+    if raw.get("entrypoint") == "codex" and raw.get("desk_app") is True:
+        flags["app_base"] = True
     if raw.get("split_editors"):
         flags["split_editors"] = True
         if raw.get("active_part") in ("对象一", "对象二"):
@@ -604,7 +606,7 @@ def request(root, command, **kwargs):
     # Project even a local response onto a closed schema; never relay arbitrary pipe fields.
     state, action = answer.get("state"), answer.get("action")
     ensure(state in ("idle", "starting", "running", "standby", "html", "review",
-                     "done", "boundary", "question", "paused"), failure)
+                     "done", "boundary", "question", "paused", "app"), failure)
     ensure(action in (None, "start", "reply", "steer", "continue"), failure)
     ensure(type(answer.get("ready")) is bool and type(answer.get("busy")) is bool, failure)
     job, phase, version = (answer.get(k) for k in ("id", "phase", "version"))
@@ -620,6 +622,16 @@ def request(root, command, **kwargs):
            (action and isinstance(ticket, str) and ID.fullmatch(ticket)), failure)
     info = dict(connected=True, ready=answer["ready"], busy=answer["busy"], state=state,
                 id=job, phase=phase, version=version, action=action, ticket=ticket)
+    if answer.get("appBase") is True or state == "app":
+        ensure(action is None, failure)
+        info["app_base"] = True
+    # Optional for older desks. Do not expose paths, account details or provider URLs.
+    cli = answer.get("cli")
+    if (isinstance(cli, dict) and cli.get("channel") in ("desktop", "standalone")
+            and cli.get("backend") in ("codex", "api") and isinstance(cli.get("version"), str)
+            and len(cli["version"]) <= 64
+            and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:[-+][a-zA-Z0-9.+-]+)?", cli["version"])):
+        info["cli"] = {field: cli[field] for field in ("channel", "backend", "version")}
     p = answer.get("reported")
     if p is not None:
         ensure(isinstance(p, dict) and type(p.get("current")) is int and type(p.get("total")) is int
@@ -679,6 +691,8 @@ def summarize(folder, info, detailed=False):
         runtime = "boundary"
     elif info.get("connected"):
         runtime = "paused"
+    if state.get("app_base") and state["phase"] not in ("DONE", "REVIEW"):
+        runtime = "app"
     result = dict(id=folder.name, state=runtime, **state)
     if detailed:
         result["live"] = info
@@ -737,8 +751,16 @@ def doctor(root, args):
     missing = [name for name, path in probes.items() if not valid_file(probe(path))]
     info = live_info(root, args)
     return dict(python=list(sys.version_info[:2]), missing=missing, live={
-        key: info[key] for key in ("connected", "ready", "busy", "reason") if key in info
+        key: info[key] for key in ("connected", "ready", "busy", "reason", "cli") if key in info
     })
+
+
+def cli_caption(live):
+    info = live.get("cli")
+    if not info:
+        return ""
+    source = "桌面内置 CLI" if info["channel"] == "desktop" else "独立 CLI"
+    return "  " + source + " " + info["version"] + (" · 自定义 API" if info["backend"] == "api" else "")
 
 
 def read_line(prompt, private=False):
@@ -881,6 +903,7 @@ EVENT_LABELS = dict(zip(EVENTS, ("调用工具", "派工", "工具提示", "权�
                                  "试排未通过", "暂停", "发送失败", "连接问题", "自动修正",
                                  "待机", "审校")))
 EVENT_LABELS["started"] = "启动"
+STATE_LABELS["app"] = "Codex App"
 
 
 def caption(row):
@@ -892,6 +915,8 @@ def caption(row):
 
 
 def instruction(info):
+    if info.get("app_base"):
+        return "请在 Codex App 的原对话中继续。"
     if not info.get("connected"):
         return "工作台未连接" if info.get("reason") != "disabled" else "离线查询"
     action = info.get("action")
@@ -963,7 +988,7 @@ def as_text(data):
     if cmd == "live":
         identity = (f"{data['id'][:8]}  v{data['version']:03}  {caption(data)}"
                     if data["id"] else STATE_LABELS[data["state"]])
-        line = identity + "  " + ("就绪" if data["ready"] else "未就绪")
+        line = identity if data.get("app_base") else identity + "  " + ("就绪" if data["ready"] else "未就绪") + cli_caption(data)
         return "\n".join(filter(None, [line, instruction(data)]))
     if cmd == "verify":
         if data.get("scope") == "model_report":
@@ -995,7 +1020,7 @@ def as_text(data):
         connection = ("工作台已就绪" if live.get("ready") else "工作台检查中或暂未就绪")
         if not live["connected"]:
             connection = "离线查询" if live.get("reason") == "disabled" else ERRORS["OFFLINE"][1]
-        return missing + "  " + connection
+        return missing + "  " + connection + cli_caption(live)
     return f"工作台已受理「{ACTION_LABELS.get(cmd, cmd)}」，请通过 live 或 status 确认进展。"
 
 

@@ -20,7 +20,7 @@ internal partial class Desk {
             if(target!=null){e.Handled=true;RenameTask(target);}
             return;
         }
-        if(current is not Job j)return;
+        if(current is not Job j||j.AppBase)return;
         if(j.DeskTools&&Keyboard.Modifiers==(ModifierKeys.Control|ModifierKeys.Shift)&&e.Key==Key.S){
             e.Handled=true;
             if(sideJob==j)CloseSide();else OpenSide(j);

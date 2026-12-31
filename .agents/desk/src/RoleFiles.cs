@@ -129,7 +129,7 @@ internal partial class Desk {
         if(StageFolder(j) is string folder&&FolderAllowed(j,folder))shortcuts.Children.Add(BlueFolder(j,folder,"本岗位工作区"));
         if(FolderAllowed(j,j.Dir))shortcuts.Children.Add(BlueFolder(j,j.Dir,"任务目录"));
         var refresh=SmallAction("刷新列表",Draw);refresh.MinHeight=25;refresh.Padding=new(5,1,5,1);shortcuts.Children.Add(refresh);
-        if(j.Phase=="LOCALIZE"&&!j.AtEnd)shortcuts.Children.Add(SmallAction("字体来源",()=>ManageFonts(j)));
+        if(!j.AppBase&&j.Phase=="LOCALIZE"&&!j.AtEnd)shortcuts.Children.Add(SmallAction("字体来源",()=>ManageFonts(j)));
         body.Children.Add(shortcuts);
         void Link(WrapPanel row,string title,string path,string type){
             var control=IconButton(type=="folder"?"\uE8B7":type=="edit"?"\uE70F":"\uE8A5",title,()=>{
@@ -152,7 +152,7 @@ internal partial class Desk {
         if(SafeArtifact(j,Combine(j.Dir,"开工说明.txt")))Link(general,"旧版开工说明",Combine(j.Dir,"开工说明.txt"),"text");
         if(FolderAllowed(j,Combine(j.Dir,"回退存档")))Link(general,"回退存档",Combine(j.Dir,"回退存档"),"folder");
         if(general.Children.Count>0){body.Children.Add(RuledTitle("任务记录"));body.Children.Add(general);}
-        if(DeskId.IsMatch(j.Id)){
+        if(!j.AppBase&&DeskId.IsMatch(j.Id)){
             body.Children.Add(TerminalAccess(j));
             body.Children.Add(RuledTitle("对话记录"));body.Children.Add(DeleteHistoryButton(j,null,()=>this));
         }

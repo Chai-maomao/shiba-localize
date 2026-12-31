@@ -93,7 +93,9 @@ internal sealed partial class Engine {
             throw new DeskError("当前 CLI 未确认独立工具模式，已停止。请使用支持隔离会话的桌面内置 CLI。");
         if(rpc.Team!=null)await rpc.Team.Verify(res);
         rpc.Bind(id);
-        UsageBook.Watch(rpc,job,id,role,model+" · "+effort,total=>UsageTick?.Invoke(job,total));
+        var requested=model+" · "+effort;
+        UsageBook.Watch(rpc,job,id,role,job.ModelLed?UsageBook.Reported(res):requested,
+            total=>UsageTick?.Invoke(job,total),job.ModelLed?requested:"",job.ModelLed?SelectedCli?.Caption??"":"");
         if(!job.ModelLed)BindWorkspace(rpc,id,job,role,scope,ct,insertWorker,rpc.Team!=null);
         return id;
     }

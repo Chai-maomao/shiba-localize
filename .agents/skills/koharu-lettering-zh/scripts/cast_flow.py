@@ -387,8 +387,9 @@ def ticket(job, s, *, codex=False):
 
 
 def start(job, source, mode, translate_cover=False, translate_sfx=True, desk_tools=False, chat=False, native_cli=False,
-          *, model_led=False, split_editors=False):
+          *, model_led=False, split_editors=False, desk_app=False):
     require(not (chat and desk_tools), "OTHER_ENTRY")
+    require(not desk_app or (chat and model_led and not native_cli), "OTHER_ENTRY")
     require(mode in MODES and source and source.exists(), "SOURCE")
     source = source.resolve()
     require(not job.resolve().is_relative_to(source), "NESTED_JOB")
@@ -402,6 +403,8 @@ def start(job, source, mode, translate_cover=False, translate_sfx=True, desk_too
         state["split_editors"] = True
     if chat:
         state["entrypoint"] = "codex"
+        if desk_app:
+            state["desk_app"] = True
     # Pin these capabilities at creation. Do not upgrade a resumed book in place.
     if desk_tools:
         state["desk_tools"] = True
@@ -725,7 +728,7 @@ def main():
     import warnings
     warnings.simplefilter("ignore")
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["start", "declared", "status", "title", "handoff", "ticket", "submit-a", "approve",
+    parser.add_argument("action", choices=["start", "app", "declared", "status", "title", "handoff", "ticket", "submit-a", "approve",
                                            "submit-b", "submit-s", "submit-s1", "submit-s2", "strip-c", "submit-c",
                                            "submit-c1", "submit-c2", "submit-m", "reopen"])
     parser.add_argument("job", type=Path)
@@ -739,6 +742,7 @@ def main():
     parser.add_argument("--model-led", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--split-editors", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--chat", action="store_true", help="Codex 对话内建项或取本岗派工票")
+    parser.add_argument("--desk-app", action="store_true", help="在工作台登记，等用户从 Codex App 发出任务")
     parser.add_argument("--codex", action="store_true", help="在 Codex 建立完整工具环境或取得独立岗位票")
     parser.add_argument("--next", action="store_true", help="Codex 调度时一起返回当前岗位的标题和任务，不启动对话")
     parser.add_argument("--version", type=int)
@@ -751,16 +755,21 @@ def main():
         args.translate_sfx = not args.desk_tools
     job = args.job.absolute()
     try:
+        require(not args.desk_app or (args.action == "start" and args.chat and not args.next), "OTHER_ENTRY")
         if args.next:
             require(not (args.desk_tools or args.codex or args.restore_approved_md or args.check_version), "OTHER_ENTRY")
             from cast_chat import ticket as chat_ticket
+            if args.action == "app":
+                from cast_chat import receive_app
+                print(json.dumps(receive_app(job), ensure_ascii=False))
+                return
             if args.action == "start":
                 start(job, args.source, args.mode, args.translate_cover, args.translate_sfx, chat=True, model_led=True)
                 step(job, "declared", 0)
-            elif args.action == "approve":
+            elif args.action in ("declared", "approve"):
                 old = load(job)
                 require(not old.get("desk_tools") or old.get("model_led"), "OTHER_ENTRY")
-                step(job, "approve", args.version)
+                step(job, args.action, args.version)
             else:
                 require(args.action == "status", "COMMAND")
             print(json.dumps(chat_ticket(job, next_step=True), ensure_ascii=False))
@@ -774,7 +783,7 @@ def main():
         elif args.action == "start":
             start(job, args.source, args.mode, args.translate_cover, args.translate_sfx, args.desk_tools or args.codex,
                   args.chat, native_cli=args.desk_tools and args.native_cli, model_led=args.model_led or args.chat,
-                  split_editors=args.split_editors)
+                  split_editors=args.split_editors, desk_app=args.desk_app)
             print("SCOPE")
         elif args.action == "ticket" and (args.chat or load(job).get("entrypoint") in ("codex","cli")):
             from cast_chat import ticket as chat_ticket

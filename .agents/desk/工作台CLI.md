@@ -51,6 +51,8 @@ if ($desk.action -eq 'start') {
 
 ## 只读诊断
 
+从「交给 Codex App」登记的任务在 `status` 和 `live` 中标为 `app_base=true`，进行中的阶段用 `state=app` 表示由 App 管理，不推测模型当前是否在生成。终端不签发启动、续做或答复票据。请在原 App 对话中继续。
+
 ```powershell
 .\shiba.cmd list --limit 10
 .\shiba.cmd status --job 6ab47e91
@@ -66,7 +68,7 @@ if ($desk.action -eq 'start') {
 - `tools.workspace` 统计已记录的工作区调用，`dispatch` 单列派工，`review` 统计审校事件，`errors` 按工具提示、重试、权限拒绝、暂停等固定类别计数。它们不等同于失败任务数。`last_event` 只保留固定事件名。旧任务未接入计数时 `tools=null`。
 - `watch` 默认每 3 秒输出一条 JSONL。`--count` 限制轮询次数，`--changes-only` 只显示变化。`--until-action` 遇到待机、人工关卡、暂停或完成后退出。Ctrl+C 只结束观察。
 - 新任务执行 `verify` 时，`scope` 为 `model_report`，`acceptance` 为 `by_model`。`ok` 只表示命令成功。交付由模型核对。旧任务的 `structure_only` 沿用文件结构和校对记录检查。
-- `doctor` 仅检查安装结构和现有工作台连接。它不会登录、启动模型或访问账户配置。旧工作台未支持本机接口时，打开新版工作台后再试。`--offline` 仅查询本地元数据，运行状态可能为 `unknown`。
+- `doctor --text` 检查安装与连接，显示工作台当前选用的 CLI 来源、版本和自定义 API 状态。不会登录、启动模型或访问账户配置。JSON 见 `doctor` 的 `live.cli` 或 `live` 的 `cli`。旧工作台或 `--offline` 可能没有该字段。要核对旧任务当时用的版本，查看该任务的启动记录或用量报告。
 
 ### 判断重启前的状态
 

@@ -57,7 +57,7 @@ internal partial class Desk : Window {
             tray.BalloonTipClicked+=(_,_)=>ShowDesk();
             Closing+=(_,e)=>{if(!exit){e.Cancel=true;Hide();Notify("窗口已收起。点击托盘里的猫咪可重新打开。");}};
             Closed+=(_,_)=>tray.Dispose();
-            clock.Tick+=(_,_)=>{if(elapsed!=null)elapsed.Text=Duration();};
+            clock.Tick+=(_,_)=>{if(elapsed!=null)elapsed.Text=Duration();RefreshAppJob();};
             clock.Start();
             Loaded+=(_,_)=>_=Check();
         }else{ready=true;health.Text="CLI 已登录";light.Foreground=ColorOf(Accent);ProviderLabel();}
@@ -119,6 +119,7 @@ internal partial class Desk : Window {
             var question=running?.Dir==j.Dir?null:Engine.PendingQuestion(j,includeOptional:true);
             string state=engine.WaitingFor(j)?(engine.WaitingForHtml?"等校样":engine.WaitingForAnswer?"待回复":"待机"):
                 running?.Dir==j.Dir?"":PendingProof(j)?"等校样":question?.Optional==true?"可继续":question!=null?"待回复":last?.Caption??"";
+            if(j.AppBase)state="App";
             var desc=T((state==""?"":state+" · ")+Engine.StageNames[j.Phase]+
                 (last!=null?"   "+DateTimeOffset.FromUnixTimeSeconds(last.SavedAt).LocalDateTime.ToString("HH:mm"):"   "+Directory.GetCreationTime(j.Dir).ToString("MM.dd HH:mm")),
                 12,question?.Optional==true?Accent:last?.Interrupted==true?Rose:active?Accent:Gray);desc.Margin=Gap(5);
@@ -188,7 +189,7 @@ internal partial class Desk : Window {
         return btn;
     }
     void NewPage(){
-        var body=Stack(T("新建任务",26,Ink,true),Info("选择原稿和制作范围，开始后可以收起窗口。"),Section("漫画原稿",25));
+        var body=Stack(T("新建任务",26,Ink,true),Info("选择原稿和制作范围，可在工作台运行，也可以交给 Codex App。"),Section("漫画原稿",25));
         var bar=Row(IconButton("\uE8B7","选择文件夹",()=>Browse(true)),IconButton("\uE8A5","选择文件",()=>Browse(false)));
         bar.Children[0].SetValue(MarginProperty,Gap(right:12));bar.HorizontalAlignment=HorizontalAlignment.Center;
         string hint=source.Length==0?"拖放原稿文件夹、压缩包或 PDF 到这里":source;
@@ -223,7 +224,13 @@ internal partial class Desk : Window {
         if(error!="")body.Children.Add(Info(error,true));
         start=IconButton("\uE768","开始制作",()=>_=Begin(),true);start.IsEnabled=ready&&!busy;
         start.Width=145;start.Height=45;start.HorizontalAlignment=HorizontalAlignment.Right;
-        var note=Info((engine.ActiveApi is ApiProfile api?"任务素材将按岗位权限发送至 "+api.Host+"，由服务商计费。":"所选素材将由当前 Codex 模型处理，消耗账户额度。")+"\n关闭窗口后，任务会在系统托盘继续运行。");note.Margin=Gap(right:155);
-        Display(body,Layer(note,start));
+        var app=IconButton("\uE8A7","交给 Codex App",()=>_=BeginApp());
+        app.Height=45;app.IsEnabled=!busy&&!rollbackPending;app.Margin=Gap(right:10);
+        app.ToolTip="在 Codex App 中预填新对话。发送后由 App 基座派工，模型以 App 设置为准。";
+        var buttons=Row(app,start);
+        var bottom=new DockPanel{Margin=Gap(top:10)};
+        DockPanel.SetDock(buttons,Dock.Right);bottom.Children.Add(buttons);
+        var note=Info((engine.ActiveApi is ApiProfile api?"工作台使用 "+api.Host+"，由服务商计费。":"工作台使用左侧模型设置。")+"\n交给 App 时，在新对话点发送，使用 App 设置。");
+        note.Margin=Gap(right:12);bottom.Children.Add(note);Display(body,bottom);
     }
 }

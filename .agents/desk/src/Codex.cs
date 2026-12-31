@@ -229,9 +229,9 @@ internal sealed partial class Engine {
         string command="python -B -X utf8 "+Ps(Flow);
         string here=Ps(job.Dir);
         var guide=Combine(GetDirectoryName(GetDirectoryName(Flow))!,"references","cli-base.md");
-        var prompt="加载工作流，你是基座模型。请按本机工作流继续当前任务，岗位分工、文件处理和质量核对都由你们负责。\n"+
-            (job.Phase=="SCOPE"?$"开工命令：{command} declared {here} --version 0\n":"")+
-            $"状态和当前委托：{command} status {here} --next\n"+
+        var prompt="加载工作流，你是基座模型。请用原生子智能体完成岗位协作，汉化主编按稿件安排并行翻嵌和独立校对。文件处理和质量核对由你们负责。\n"+
+            (job.Phase=="SCOPE"?$"开工并取首张票：{command} declared {here} --version 0 --next\n":"")+
+            $"接续或换阶段取票：{command} status {here} --next\n"+
             (string.IsNullOrWhiteSpace(reply)?"":"用户补充：\n"+reply);
         await Agent(job,prompt,ct,roleRules:File.ReadAllText(guide));
         var next=Job.Read(job.Dir);
@@ -278,7 +278,7 @@ internal sealed partial class Engine {
         var rpc=first;
         using var context=j.DeskTools&&provider!=null&&j.Phase is "READ" or "LOCALIZE"?CreateContext(rpc,j,role):null;
         var (model,effort,auto,routing)=await ForSession(rpc,role,ct);
-        Log("启动",StageNames[j.Phase]+"　"+model+"　"+effort+"　"+routing+"　"+SelectedCli?.Label);
+        Log("启动",StageNames[j.Phase]+"　"+model+"　"+effort+"　"+routing+"　"+SelectedCli?.Caption);
         var done=new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         string last="",partial="",lastErr="";
         string disconnected="",lastPublic="";

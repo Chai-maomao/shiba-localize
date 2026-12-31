@@ -43,7 +43,7 @@ internal partial class Desk {
     }
     UIElement ProofPanel(Job j){
         var body=new StackPanel();
-        body.Children.Add(Info(j.Phase=="DESIGN"?"试排仅供检查。标红区域可能溢出，展开清单可核对提交内容。":"保存方案或导出标记后自动交回，匹配等待中的校样会继续汉化。草稿仅保存在本机。"));
+        body.Children.Add(Info(j.AppBase?"保存后按阅读窗口的提示，在 Codex App 原对话中继续。":j.Phase=="DESIGN"?"试排仅供检查。标红区域可能溢出，展开清单可核对提交内容。":"保存方案或导出标记后自动交回，匹配等待中的校样会继续汉化。草稿仅保存在本机。"));
         var row=Row(ButtonFor("选择本地 HTML",()=>ChooseHtml(j)),ButtonFor("刷新列表",Draw));
         row.Margin=Gap(10,bottom:6);row.Children[0].SetValue(MarginProperty,Gap(right:9));body.Children.Add(row);
         int count=0;

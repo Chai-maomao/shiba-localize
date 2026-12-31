@@ -34,6 +34,31 @@ def ps_path(path):
     return "'" + str(path).replace("'", "''") + "'"
 
 
+def receive_app(job):
+    """The desktop composer supplies the request. Only the base can claim it, once."""
+    from cast_flow import declared, save
+    thread = os.environ.get("CODEX_THREAD_ID", "").lower()
+    if not re.fullmatch(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", thread) or not thread.strip("0-"):
+        thread = ""  # The return link is optional on hosts without an ID.
+    with lock(job, wait=True):
+        s = load(job)
+        require(s.get("desk_app") and s.get("entrypoint") == "codex" and s.get("model_led")
+                and not s.get("desk_tools"), "OTHER_ENTRY")
+        owner = s.get("app_thread")
+        if owner and thread and owner != thread:
+            return dict(action="open_thread", phase=s["phase"], thread=owner,
+                        sender_note="本任务已有基座，请回原对话继续，不再派工。")
+        if s["phase"] != "SCOPE":
+            return dict(action="resume", phase=s["phase"], version=s["version"],
+                        status=f"python -B -X utf8 {ps_path(SKILL / 'scripts' / 'cast_flow.py')} status {ps_path(job)} --next",
+                        sender_note="已接手。沿用原任务和已派岗位，不重复开工。")
+        if thread and not owner:
+            s["app_thread"] = thread
+            save(job, s)
+        declared(job, s)
+    return ticket(job, next_step=True)
+
+
 def ticket(job, *, next_step=False):
     """Return role briefs without launching threads or inspecting production work."""
     from cast_flow import MD, ROLE, thread_title
@@ -56,8 +81,10 @@ def ticket(job, *, next_step=False):
                     require(key in NAMES, "ORDER")
                     item = dict(state, active_part=key)
                     tickets.append(dict(key=key, title=thread_title(job, item), prompt=brief(job, item)))
+                note = ("各稿独立，先发齐新票再等。每位主编只收自己的 prompt 和本稿协作设置。已开工的续原会话。"
+                        if cli else "每张票交给独立主编，原样发票，已开工的续原会话。只转交本稿必要的委托信息。")
                 result.update(action="native_tasks" if cli else "create_threads", tickets=tickets,
-                              sender_note="每张票交给独立主编，原样发票，已开工的续原会话。只转交本稿必要的委托信息。",
+                              sender_note=note,
                               status=f"{flow} status {ps_path(job)}")
                 return result
             # This note belongs to the sender. Keep the role ticket free of routing advice.

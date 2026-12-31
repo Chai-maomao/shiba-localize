@@ -42,6 +42,8 @@ internal sealed partial class Engine {
 internal partial class Desk {
     readonly HashSet<Job> received=new();
     string AcceptReceipt(Job job,string status){
+        if(job.AppBase&&status is "saved" or "early" or "waiting" or "duplicate")
+            return "回执已保存到本稿。请在 Codex App 原对话中告诉主编读取「用户反馈」。";
         string message=status switch{
             "draft"=>"草稿仅保存在本机，选字完成后保存方案即可交回。",
             "duplicate"=>"这份反馈已交回，无需重复提交。",

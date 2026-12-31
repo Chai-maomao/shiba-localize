@@ -22,6 +22,8 @@ internal sealed partial class Engine {
     // subscribes to the threads the CLI actually created, and supplies book tools.
     internal sealed class NativeTeam(Engine engine,Job job,Rpc cli,CancellationToken ct) {
         readonly Dictionary<string,string> members=new(StringComparer.Ordinal);
+        readonly Dictionary<string,string> requested=new(StringComparer.Ordinal);
+        readonly string runtime=engine.SelectedCli?.Caption??"";
         // The user may press Save while a child is still wrapping up. A receipt
         // is eligible only for this turn, and only for the same local proof bytes.
         readonly Dictionary<string,string> earlyReceipts=new(StringComparer.Ordinal);
@@ -110,16 +112,25 @@ internal sealed partial class Engine {
             job.DeskTools&&job.NativeCli&&provider==null&&(job.ModelLed||job.Phase=="LOCALIZE"&&Rpc.TestFile==null);
 
         string Instructions(){
-            var choices=(job.ModelLed?workflowRoles:roles).Select(pair=>{
-                var pick=engine.RoleModels.GetValueOrDefault(pair.Value)??engine.DefaultFor(pair.Value);
+            string Pick(string role){
+                var pick=engine.RoleModels.GetValueOrDefault(role)??engine.DefaultFor(role);
                 if(!engine.Available(pick)){
-                    if(job.ModelLed)return $"{pair.Value} {pair.Key}_* 跟随当前模型";
-                    throw new DeskError(pair.Value+" 的模型或强度不可用，请在高级设置核对。");
+                    if(job.ModelLed)return requested[role]="跟随当前模型";
+                    throw new DeskError(role+" 的模型或强度不可用，请在高级设置核对。");
                 }
-                return $"{pair.Value} {pair.Key}_* {pick.Model} {pick.Effort}";
-            });
-            var intro=job.ModelLed?"岗位模型设置（岗位、task_name 前缀、model、reasoning_effort）。由你按工作流使用原生协作。":"按本书设置用原生 spawn_agent。以下依次是岗位、task_name 前缀、model、reasoning_effort。子岗 fork_turns=none，交接按 流程/SKILL.md。";
-            return intro+"\n"+string.Join("\n",choices);
+                requested[role]=$"{pick.Model} · {pick.Effort}";
+                return $"{pick.Model} {pick.Effort}";
+            }
+            if(!job.ModelLed)
+                return "按本书设置用原生 spawn_agent。以下依次是岗位、task_name 前缀、model、reasoning_effort。子岗 fork_turns=none，交接按 流程/SKILL.md。\n"+
+                    string.Join("\n",roles.Select(p=>$"{p.Value} {p.Key}_* {Pick(p.Value)}"));
+            // A fresh chief needn't inherit the dispatcher's conversation or reconstruct
+            // the user's model preferences. Forward only the applicable compact line.
+            string Group(bool workers)=>string.Join("；",workflowRoles.Where(p=>roles.ContainsKey(p.Key)==workers)
+                .GroupBy(p=>Pick(p.Value)).Select(g=>string.Join("、",g.Select(p=>$"{p.Value} {p.Key}_*"))+" 用 "+g.Key));
+            return "基座派工（岗位 task_name 前缀，用 model reasoning_effort） "+Group(false)+"\n"+
+                "本稿协作（原生 spawn_agent，fork_turns=none，按需选用，岗位 task_name 前缀及 model reasoning_effort） "+Group(true)+
+                "。连续页段一人翻嵌用嵌字设置，兼审按主要任务选岗。";
         }
 
         public async Task Configure(Dictionary<string,object?> settings,string rules,string? effort){
@@ -205,7 +216,7 @@ internal sealed partial class Engine {
             if(id==""||members.ContainsKey(id))return;
             var name=item.S("agentPath").Split('/').Last();
             var role=(job.ModelLed?workflowRoles:roles).GetValueOrDefault(name.Split('_')[0])??(job.ModelLed?"协作岗":"初译");
-            var label=item.S("model")+" · "+item.S("reasoningEffort");
+            var label=UsageBook.Reported(item);
             var origin=Current;
             var path=item.S("agentPath").Split('/');
             string part=path.Contains("chief_1")?"对象一":path.Contains("chief_2")?"对象二":"";
@@ -220,7 +231,8 @@ internal sealed partial class Engine {
             lane.Bind(id);
             members.Add(id,role);
             engine.Activity?.Invoke(origin,"派工",role+" · CLI 原生 · "+name+" · "+label);
-            UsageBook.Watch(lane,origin,id,role,label,total=>engine.UsageTick?.Invoke(Current,total));
+            UsageBook.Watch(lane,origin,id,role,label,total=>engine.UsageTick?.Invoke(Current,total),
+                job.ModelLed?requested.GetValueOrDefault(role,""):"",job.ModelLed?runtime:"");
             if(job.ModelLed)lane.Notice+=Observe;
             else engine.BindWorkspace(lane,id,job,role,[],ct,false,true);
             string lastReport="";
