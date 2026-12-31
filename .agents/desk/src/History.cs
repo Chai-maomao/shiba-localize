@@ -24,8 +24,7 @@ internal partial class Desk {
             if(row!=null)yield return row;
         }
     }
-    // Link targets are derived here from the job and the trusted workflow step.
-    // Do not interpret paths, URLs or Markdown embedded in a model response.
+    // Hand-off and inline links share this check, both at render and at click time.
     static bool SafeArtifact(Job j,string path,bool folder=false){
         try{
             var root=GetFullPath(j.Dir);
@@ -172,7 +171,7 @@ internal partial class Desk {
                 if(row.Title=="交接文件"){panel.Children.Add(ArtifactLinks(job,HistoryPath(job,phase),row.Body,row.At));count++;continue;}
                 if(ToolRow(row.Title)){FoldTool(panel,row.Title,row.At,row.Body);count++;continue;}
                 var info=T(row.At+"　"+row.Title,12,Gray,true);info.Margin=Gap(top:12,bottom:4);
-                panel.Children.Add(info);panel.Children.Add(Selectable(row.Body));count++;
+                panel.Children.Add(info);panel.Children.Add(MessageText(MessageJob(job,HistoryPath(job,phase),row.Title),row.Body));count++;
                 MessageFolders(panel,job,row.Title,row.Body,HistoryPath(job,phase));
             }
         }catch{panel.Children.Add(Info("部分记录暂不可读。",true));}

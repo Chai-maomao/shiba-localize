@@ -185,14 +185,14 @@ internal partial class Desk {
             if(ToolRow(label)||label=="审校"&&raw.Contains("已记录，待核 0 项")){FoldTool(panel,label,time,raw);continue;}
             if(ModelLine(label)||label=="你"||cost!=null){
                 var mine=label=="你";
-                var lines=Stack(Speaker(label,time,raw,mine),Selectable(raw));
+                var lines=Stack(Speaker(label,time,raw,mine),mine?Selectable(raw):MessageText(MessageJob(j,feed[painted].journal,label),raw));
                 if(cost!=null)StampView(lines,cost);
                 var card=Box(lines,mine?Light:Paper,"Transparent",9,mine?12:4);
                 card.HorizontalAlignment=mine?HorizontalAlignment.Right:HorizontalAlignment.Stretch;
                 card.Margin=Gap(top:6,bottom:8,left:mine?44:0);
                 panel.Children.Add(card);
             }else{
-                var line=Selectable(time+"    "+label+"    "+raw,label is "错误" or "工具提示" or "暂停" or "发送失败" or "试排未通过"?Rose:label=="计划"?Accent:Gray,13);
+                var line=MessageText(MessageJob(j,feed[painted].journal,label),time+"    "+label+"    "+raw,label is "错误" or "工具提示" or "暂停" or "发送失败" or "试排未通过"?Rose:label=="计划"?Accent:Gray,13);
                 line.Margin=new(4,3,6,3);panel.Children.Add(line);
             }
             MessageFolders(panel,j,label,raw,feed[painted].journal);

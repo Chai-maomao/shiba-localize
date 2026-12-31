@@ -9,7 +9,12 @@ internal sealed partial class Engine {
         await feedbackGate.WaitAsync();
         try{
             var args=new List<string>{"-B","-X","utf8",FeedbackScript,job.Stage,"--wait",began.ToUnixTimeSeconds().ToString()};
-            if(message!=null)args.Add("--message");
+            if(message!=null){
+                args.Add("--message");
+                // Make an explicit cross-object link unambiguous even for identical filenames.
+                if(job.ModelLed&&job.SplitEditors)
+                    args.AddRange(Desk.LinkedProofs(job,message).Distinct(StringComparer.OrdinalIgnoreCase).Take(16));
+            }
             var result=await Run(py,Root,args,CancellationToken.None,message);
             return result.Code==0&&int.TryParse(result.Out,out int n)&&n>0;
         }catch{return false;}

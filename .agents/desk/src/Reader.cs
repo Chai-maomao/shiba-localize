@@ -38,7 +38,7 @@ internal partial class Desk {
         }
         if(TypeOf(d.FileName)==null){MessageBox.Show(this,"未识别为工作流生成的页面。回传的 HTML 请在原校样中用「手动交回」导入。",Title);return;}
         if(MessageBox.Show(this,"仅打开你信任的工作流生成页。此网页会在本机运行交互脚本。",Title,MessageBoxButton.OKCancel)!=MessageBoxResult.OK)return;
-        var owner=engine.Recent().FirstOrDefault(x=>x.Phase=="LOCALIZE"&&d.FileName.StartsWith(x.Stage+DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase));
+        var owner=engine.Recent().FirstOrDefault(x=>x.CanReturnProof(d.FileName));
         ViewProof(owner??j,d.FileName);
     }
     UIElement ProofPanel(Job j){
@@ -81,7 +81,7 @@ internal sealed partial class ReaderWindow : Window {
     string? downloaded;
     public ReaderWindow(Engine e,Job? j,string file){
         engine=e;page=GetFullPath(file);
-        if(j?.Phase=="LOCALIZE"&&!j.AtEnd&&page.StartsWith(j.Workspace+DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))job=j;
+        if(j?.CanReturnProof(page)==true)job=j;
         Title="校样阅读　"+GetFileName(page);Width=1180;Height=850;
         MaxHeight=SystemParameters.WorkArea.Height;MaxWidth=SystemParameters.WorkArea.Width;
         WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new("Microsoft YaHei UI");FontSize=14;

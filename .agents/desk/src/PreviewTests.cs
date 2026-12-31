@@ -1,9 +1,62 @@
+using System.Windows.Documents;
 namespace Shiba;
 internal sealed partial class Engine {
     internal void SelectedTestClient()=>SelectedCli=new("mock-only.exe",true);
     internal Task LoadFixture()=>Discover("mock-only.exe",CancellationToken.None);
 }
 internal partial class Desk{
+    public async Task TestMessageLinks(string root){
+        if(!preview||Engine.TestStorage==null)throw new Exception("mock only");
+        var dir=Combine(root,"link-fixture",Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Combine(dir,"status.json"),JsonSerializer.Serialize(new{
+            phase="LOCALIZE",mode="full",version=1,active_part="对象一",remaining=new[]{"对象一","对象二"},
+            model_led=true,split_editors=true,desk_tools=true
+        }));
+        var j=Job.Read(dir);
+        var other=j with{Part="对象二"};
+        string CopyProof(Job owner){
+            var folder=Directory.CreateDirectory(Combine(owner.Workspace,"工作台校样")).FullName;
+            var page=Combine(folder,"选字 (2).html");
+            File.Copy(Combine(root,"sample","fonts.html"),page);
+            return page;
+        }
+        var first=CopyProof(j);
+        var second=CopyProof(other);
+        var msg="**对象二 · 请确认选字**\n\n[打开对象二选字校样]("+second.Replace('\\','/')+")\n\n请选好后提交回执。";
+        if(MessageText(j,msg) is not RichTextBox view||!view.IsDocumentEnabled||
+            view.Document.Blocks.FirstBlock is not Paragraph block||
+            block.Inlines.OfType<Hyperlink>().Single().ToolTip as string!=second||
+            !block.Inlines.OfType<Bold>().Any()||FolderLinks(j,msg,false)!=null)
+            throw new Exception("missing inline proof link");
+        if(MessageTarget(j,"工作台校样/选字%20(2).html")?.file!=first||
+           MessageTarget(j,new Uri(second).AbsoluteUri)?.file!=second||
+           !j.CanReturnProof(second)||(j with{ModelLed=false}).CanReturnProof(second))
+            throw new Exception("proof path or recipient");
+        File.WriteAllText(Combine(j.Workspace,"run.cmd"),"");
+        foreach(var invalid in new[]{Combine(root,"fixture.md"),"run.cmd","../run.cmd","https://example.invalid/a.html",
+                    @"\\invalid\share\file.md","工作台校样/%2e%2e/run.cmd","missing.html"})
+            if(MessageTarget(j,invalid)!=null)throw new Exception("unexpected link "+invalid);
+        var demo=new Window{ShowInTaskbar=false,WindowStartupLocation=WindowStartupLocation.Manual,
+            Left=-2800,Top=-2400,Width=480,Height=220,Content=Stack(view),Background=Brushes.White};
+        demo.Show();
+        try{await Task.Delay(100);CapturePrompt(demo,"inline-link.png");}finally{demo.Close();}
+        if(!await engine.WaitForProof(j,DateTimeOffset.UtcNow,msg))throw new Exception("link not registered");
+        var receipt=Combine(root,"sample","fonts.json");
+        if(await engine.Receive(j,first,receipt)!="other")throw new Exception("same-name proof crossed parts");
+        var reader=MakeReader(j,second);
+        reader.WindowStartupLocation=WindowStartupLocation.Manual;reader.Left=-2900;reader.Top=-2900;reader.ShowInTaskbar=false;
+        reader.TestExports=Combine(root,"test-link-exports");
+        reader.Report=(_,result)=>"test-status-"+result;
+        reader.Show();
+        try{
+            await reader.LoadPage();
+            await reader.TestClick("save","let f=document.getElementById('font-A');f.value='Test';f.dispatchEvent(new Event('input'));","test-status-waiting");
+        }finally{reader.Close();}
+        if(Directory.Exists(Combine(j.Workspace,"用户反馈"))||
+            Directory.GetFiles(Combine(other.Workspace,"用户反馈"),"*.json").Length!=1)
+            throw new Exception("wrong receipt destination");
+    }
     void TestAdvancedRoles(string root){
         if(!preview||Engine.TestStorage==null)throw new Exception("mock only");
         var box=new RoleSettings(this,engine){ShowInTaskbar=false,WindowStartupLocation=WindowStartupLocation.Manual,Left=-2200,Top=-2100};

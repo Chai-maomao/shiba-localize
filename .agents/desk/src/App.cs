@@ -32,6 +32,7 @@ internal static class Tests {
                 Rpc.TestFile=Combine(root,"mock.py");
                 await engine.LoadFixture();
                 win.SyncTest();
+                await win.TestMessageLinks(root);
                 win.TestRouting(root);
                 await win.TestApiSettings(root);
                 var board=new CommunityWindow{ShowInTaskbar=false,Left=-2800,Top=-2600,WindowStartupLocation=WindowStartupLocation.Manual};

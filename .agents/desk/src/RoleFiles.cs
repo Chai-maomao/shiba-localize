@@ -28,7 +28,9 @@ internal partial class Desk {
         if(!j.DeskTools||StageFolder(j) is not string home||!DeskFolders.TryGetValue(j.Phase,out var folders))return null;
         var panel=new WrapPanel{Margin=Gap(top:3,bottom:2)};
         if(waiting&&FolderAllowed(j,home))panel.Children.Add(BlueFolder(j,home,"本岗位工作区"));
-        string clean=message.Replace('\\','/');
+        // An explicit link already opens the right object. Its parent path must
+        // not also create shortcuts for a different, currently active object.
+        string clean=InlineFile.Replace(message,m=>MessageTarget(j,m.Groups["path"].Value)!=null?"":m.Value).Replace('\\','/');
         foreach(var folder in folders){
             if(!clean.Contains(folder+"/",StringComparison.OrdinalIgnoreCase)&&!clean.Contains("「"+folder+"」")&&
                !clean.Contains(folder+"目录")&&!clean.Contains(folder+"文件夹")&&!clean.Contains("“"+folder+"”")&&
@@ -41,11 +43,9 @@ internal partial class Desk {
     }
     void MessageFolders(Panel parent,Job j,string title,string raw,string journal){
         if(!j.DeskTools||title=="你"||!journalName.IsMatch(GetFileName(journal)))return;
-        var parts=GetFileNameWithoutExtension(journal).Split('-');
-        if(parts.Length<3||!int.TryParse(parts[1],out var version)||!Engine.StageNames.ContainsKey(parts[2]))return;
         bool stopped=title is "待机" or "暂停" or "错误" or "发送失败";
         if(!stopped&&!ModelLine(title))return;
-        var links=FolderLinks(j with{Phase=parts[2],Version=version},raw,stopped);
+        var links=FolderLinks(MessageJob(j,journal,title),raw,stopped);
         if(links!=null)parent.Children.Add(links);
     }
     Button OpenStageButton(Job job){

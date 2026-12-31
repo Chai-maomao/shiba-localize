@@ -92,33 +92,58 @@ def main():
         state=json.loads(status.read_text(encoding="utf-8-sig"))
         require(state["phase"]=="LOCALIZE" and revision.name==f'v{state["version"]:03}')
         if part:require(part in state.get("remaining", []))
-    check_job()
+        return state
+    def recipient(reader, state):
+        # The native parent can be displaying one part while the other requests a proof.
+        # Keep the wait marker on the parent and store feedback with the actual page.
+        require(reader.resolve(strict=True)==reader and reader.is_file())
+        if reader.is_relative_to(home):
+            return home
+        require(part and state.get("model_led") and state.get("split_editors") and state.get("active_part")==part)
+        other="对象二" if part=="对象一" else "对象一"
+        peer=revision/other/"C/临时/汉化工作区"
+        require(other in state.get("remaining",[]) and reader.is_relative_to(peer))
+        return peer
+    def wait_key(work, key):
+        if work==home:return key
+        return hashlib.sha256((work.parents[2].name+"/"+key).encode("utf8")).hexdigest()
+    state=check_job()
     marker=edition/".desk-await.json"
     if sys.argv[2]=="--wait":
-        message=sys.stdin.read(16000) if sys.argv[4:]==["--message"] else ""
-        selected=waiting_pages(home,float(sys.argv[3]),message)
+        message=sys.stdin.read(16000) if sys.argv[4:5]==["--message"] else ""
+        selected=[]
+        for reader in map(Path,sys.argv[5:]):
+            try:
+                work=recipient(reader,state)
+                if reader.suffix.lower() in (".html",".htm") and reader.parent in (work,work/"工作台校样",work/"交付"):
+                    selected.append(wait_key(work,page_id(work,reader)))
+            except (OSError,ValueError):
+                continue
+        if not selected and not sys.argv[5:]:
+            selected=waiting_pages(home,float(sys.argv[3]),message)
         atomic(marker,selected)
         print(len(selected))
         return
     reader,feedback=map(Path,sys.argv[2:4])
-    require(reader.resolve(strict=True).is_relative_to(home))
+    work=recipient(reader,state)
     data=validate(reader,feedback)
     if data.get("format")=="lettering-fonts-1" and data["state"]=="draft":
         print("draft")
         return
-    key=page_id(home,reader)
+    key=page_id(work,reader)
+    waiting=wait_key(work,key)
     pending=json.loads(marker.read_text(encoding="utf8")) if marker.exists() else []
-    if pending and key not in pending and "--manual" not in sys.argv:
+    if pending and waiting not in pending and "--manual" not in sys.argv:
         print("other")
         return
     # The review page puts a new timestamp in each JSON or HTML export.
     normalized={k:v for k,v in data.items() if k!="exportedAt"}
     sig=hashlib.sha256((key+json.dumps(normalized,sort_keys=True,ensure_ascii=False)).encode("utf8")).hexdigest()
-    target=home/"用户反馈"
+    target=work/"用户反馈"
     target.mkdir(exist_ok=True)
     require(target.resolve()==target)
-    receipt=edition/(".desk-last-"+key)
-    check_job()
+    receipt=work.parents[2]/(".desk-last-"+key)
+    require(recipient(reader,check_job())==work)
     if receipt.is_file() and json.loads(receipt.read_text(encoding="utf8"))==sig:
         print("duplicate")
         return
@@ -127,8 +152,8 @@ def main():
     if data.get("format")=="lettering-fonts-1" and data.get("state")=="assigned":
         from font_usage import remember
         remember(data["mappings"])
-    if key in pending:print("waiting")
-    elif "--early" in sys.argv:print("early "+key)
+    if waiting in pending:print("waiting")
+    elif "--early" in sys.argv:print("early "+waiting)
     else:print("saved")
 
 

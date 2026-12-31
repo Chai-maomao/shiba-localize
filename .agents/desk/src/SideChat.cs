@@ -174,7 +174,7 @@ internal partial class Desk {
         }
         foreach(var item in thread.Rows){
             var label=T(item.Who,12,item.Who=="你"?Gray:Accent,true);label.Margin=Gap(bottom:4);
-            var text=Selectable(item.Text,Ink,13);
+            var text=item.Who=="你"?Selectable(item.Text,Ink,13):MessageText(j,item.Text,Ink,13);
             var pane=Stack(label,text);pane.Margin=Gap(top:8,bottom:10,left:3);
             sideFeed.Children.Add(pane);
         }

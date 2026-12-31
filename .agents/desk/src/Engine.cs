@@ -9,6 +9,13 @@ internal sealed record Job(string Dir, string Phase, string Mode, int Version, b
     public string Edition=>Combine(Dir,$"v{Version:000}");
     public string PartDir=>Part is "对象一" or "对象二"?Combine(Edition,Part):Edition;
     public string Workspace=>Combine(PartDir,"C","临时","汉化工作区");
+    public bool CanReturnProof(string page){
+        if(Phase!="LOCALIZE"||AtEnd)return false;
+        if(page.StartsWith(Workspace+DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))return true;
+        if(!ModelLed||!SplitEditors||Part is not ("对象一" or "对象二"))return false;
+        var other=this with{Part=Part=="对象一"?"对象二":"对象一"};
+        return page.StartsWith(other.Workspace+DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase);
+    }
     public string Stage=>Phase switch {"READ"=>Combine(Dir,"A"),"DESIGN"=>Combine(Edition,"B"),"SPLIT"=>Combine(Edition,"S"),"MERGE"=>Combine(Edition,"收尾"),"LOCALIZE"=>Workspace,_=>Dir};
     public string Progress=>Engine.StageNames[Phase]+(Phase=="LOCALIZE"&&Part!=""?" · "+Part:"");
     public string Markdown=>Combine(Dir,"A","人物.md");

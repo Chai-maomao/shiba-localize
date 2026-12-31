@@ -73,7 +73,7 @@ internal partial class Desk {
                 Quick("查看全文",()=>ReadQuestion(j,question,proof),false);
             row.Children.Add(heading);box.Children.Add(row);
             if(question!=""){
-                var prompt=Selectable(question,Ink,15);
+                var prompt=MessageText(j,question,Ink,15);
                 prompt.MaxHeight=focused?72:94;prompt.VerticalScrollBarVisibility=ScrollBarVisibility.Auto;
                 prompt.Margin=Gap(top:5);box.Children.Add(prompt);
             }
@@ -183,7 +183,7 @@ internal partial class Desk {
         var buttons=Row(close,go);buttons.HorizontalAlignment=HorizontalAlignment.Right;buttons.Margin=Gap(top:15);
         DockPanel.SetDock(buttons,Dock.Bottom);panel.Children.Add(buttons);
         if(FolderLinks(j,question,true) is { } jump){DockPanel.SetDock(jump,Dock.Bottom);panel.Children.Add(jump);}
-        var text=Selectable(question,Ink,16);text.VerticalScrollBarVisibility=ScrollBarVisibility.Auto;
+        var text=MessageText(j,question,Ink,16);text.VerticalScrollBarVisibility=ScrollBarVisibility.Auto;
         panel.Children.Add(text);dialog.Content=panel;
         if(dialog.ShowDialog()==true&&current==j){
             if(proof)ShowTab(j,"HTML 校样");else FocusReply(j);
