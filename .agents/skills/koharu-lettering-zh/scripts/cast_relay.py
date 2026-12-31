@@ -82,7 +82,7 @@ def report(job, s, action):
 
 
 def brief(job, s):
-    from cast_chat import EDITOR_GUIDANCE, ps_path
+    from cast_chat import EDITOR_GUIDANCE, ps_path, specimen_command
     base = jobdir(job, s)
     script = ps_path(SKILL / "scripts" / "cast_flow.py")
     role = {"DESIGN":"b", "SPLIT":"s", "LOCALIZE":"c", "MERGE":"m"}[s["phase"]]
@@ -115,7 +115,8 @@ def brief(job, s):
         extra = ("翻译封面" if s.get("translate_cover") else "保留封面") + "，" + ("翻译拟声词" if s.get("translate_sfx") else "保留拟声词") + "。"
         if s["mode"] == "full":
             extra += "附页按本稿 附页.txt 识别，照常翻嵌，内部稿单放。"
-        extra += (f"只交本稿正文成图和工程。正文放 交付/zh-cn/，从 001.jpg 连号。附页留存，不打包。\n"
+        extra += (f"最终只交本稿正文成图和工程。正文放 交付/zh-cn/，从 001.jpg 连号。附页留存，不打包。\n"
+                  f"{specimen_command()}\n"
                   f"可选批量对照 sheets、返修对照 changes、测字与差分：python -I -B -X utf8 {ps_path(SKILL / 'scripts' / 'cast_visual.py')} --help\n")
     else:
         where = base / "收尾"

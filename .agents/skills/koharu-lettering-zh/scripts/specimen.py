@@ -1,5 +1,6 @@
 """Make a self-contained local proof of the actual lettering. Input is read-only.
 Usage: python specimen.py ORIGINALS selection.json proof.html
+       python specimen.py --book selection.json
 Requires Pillow for image directories, PyMuPDF for a source PDF.
 """
 from pathlib import Path
@@ -180,16 +181,58 @@ def write_proof(data,output,grouped):
     output.parent.mkdir(parents=True,exist_ok=True)
     with output.open('x',encoding='utf-8') as f:f.write(tmpl.replace('<!--PROOF_DATA-->',inline))
     print(f"{output.name} · {len(groups)} 组 · {sum(len(g['samples']) for g in groups)} 个原字局部 · {data['key']}")
+
+
+def next_book_proof(book):
+    folder = book / '工作台校样'
+    versions = (int(m[1]) for file in folder.glob('选字*.html')
+                if (m := re.fullmatch(r'选字([0-9]{1,9})\.html', file.name, re.I)))
+    return folder / f'选字{max(versions, default=0)+1:02}.html'
+
+
+def proof_link(output):
+    # Preserve readable Chinese and drive letters, escape Markdown/URL delimiters.
+    from urllib.parse import quote
+    path = re.sub(r'[%#?()\[\]<>\s]', lambda m: quote(m[0]), output.resolve().as_posix())
+    return f'[打开选字页]({path})'
+
+
+def publish_book_proof(output):
+    """Publish only a versioned basename for a resumed conversation, never proof data."""
+    folder = output.absolute().parent
+    if folder.name != '工作台校样' or not re.fullmatch(r'选字[0-9]{2,9}\.html', output.name):
+        return
+    scratch = folder.parent / '临时'
+    try:
+        if not scratch.is_dir() or scratch.resolve() != scratch:
+            return
+        with tempfile.TemporaryDirectory(dir=scratch) as tmp:
+            stamp = Path(tmp) / '.shiba-font-proof'
+            stamp.write_text(output.name, encoding='utf8')
+            stamp.replace(scratch / stamp.name)
+    except OSError:
+        pass  # The HTML and direct link are usable even if progress metadata is read-only.
+
+
 if __name__=='__main__':
     ap=argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--refresh-fonts',action='store_true',help='仅重扫字库和重排中文试样。参数为旧版 HTML 和新版 HTML。')
+    mode=ap.add_mutually_exclusive_group()
+    mode.add_argument('--book',action='store_true',help='在本稿目录用 原稿/ 和指定选区 JSON 生成 工作台校样/选字NN.html。')
+    mode.add_argument('--refresh-fonts',action='store_true',help='仅重扫字库和重排中文试样。参数为旧版 HTML 和新版 HTML。')
     ap.add_argument('--only-listed',action='store_true',help='仅按输入清单渲染指定字面')
     ap.add_argument('paths',type=Path,nargs='+')
     args=ap.parse_args()
-    if args.refresh_fonts and len(args.paths)==2 and not args.only_listed:
+    output=args.paths[-1]
+    if args.book and len(args.paths)==1:
+        book=Path.cwd()
+        output=next_book_proof(book)
+        build(book/'原稿',args.paths[0],output,auto_fonts=not args.only_listed)
+    elif args.refresh_fonts and len(args.paths)==2 and not args.only_listed:
         refresh_fonts(*args.paths)
-    elif not args.refresh_fonts and len(args.paths)==3:
+    elif not args.book and not args.refresh_fonts and len(args.paths)==3:
         build(*args.paths,auto_fonts=not args.only_listed)
     else:
-        ap.error('需要 原稿目录 选区.json 新版.html，或 --refresh-fonts 旧版.html 新版.html')
+        ap.error('需要 --book 选区.json、原稿目录 选区.json 新版.html，或 --refresh-fonts 旧版.html 新版.html')
+    publish_book_proof(output)
+    print(proof_link(output))
 

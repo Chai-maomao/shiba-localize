@@ -258,6 +258,66 @@ class ModelRelay(unittest.TestCase):
         self.assertEqual(self.next()["action"],"done")
         self.assertFalse((self.ver/"C").exists())
 
+    def test_direct_localize_surfaces_font_choice_before_lettering(self):
+        self.assertEqual(self.start("localize", True), "SPLIT")
+        self.assertNotIn("specimen.py", self.next()["prompt"])
+        self.submit("submit-s2")
+        packet = self.next()
+        self.assertIn("选字链接", packet["sender_note"])
+        ticket, = packet["tickets"]
+        self.assertEqual(ticket["key"], "对象二")
+        prompt = ticket["prompt"]
+        self.assertIn("直接汉化", prompt)
+        self.assertIn("代选", prompt)
+        self.assertLess(prompt.index("选字页"), prompt.index("可亲自翻嵌"))
+        self.assertIn("确认后", prompt)
+        self.assertIn("specimen.py", prompt)
+        self.assertIn("--book", prompt)
+        self.assertNotIn("对象一", prompt)
+        self.assertNotIn(self.src.name, prompt)
+        self.assertEqual(self.next(), packet)
+        self.assertNotIn("font_proofs", packet)
+        # Run the actual dispatched command, without a GUI, renderer or paid model.
+        root = self.ver / "对象二/C/临时/汉化工作区"
+        (root / "原稿").mkdir(parents=True)
+        (root / "临时").mkdir()
+        shutil.copyfile(self.src / "1.jpg", root / "原稿/001.jpg")
+        sample = dict(file="001.jpg", page=1, box=[0,0,50,50], caption="春")
+        cfg = dict(title="样张", fonts=["测试"],
+                   groups=[dict(name="对白", cue="横画", demo="春", samples=[sample])])
+        (root / "临时/字样选区.json").write_text(json.dumps(cfg), encoding="utf8")
+        command, = [line for line in prompt.splitlines() if "specimen.py" in line]
+        import shlex
+        argv = shlex.split(command)
+        link = subprocess.check_output([sys.executable, *argv[1:]], cwd=root, encoding="utf8").splitlines()[-1]
+        self.assertEqual(self.next()["font_proofs"], {"对象二":link})
+        self.assertIn("对象二 · " + link, flow.step(self.job, "status"))
+        self.assertNotIn("对象一", str(self.next()))
+        self.assertEqual(self.next()["tickets"], packet["tickets"])
+        self.submit("submit-c2")
+        self.assertNotIn("font_proofs", self.next())
+        self.assertNotIn("选字页", flow.step(self.job, "status"))
+
+    def test_only_current_published_proof_links_are_relayed(self):
+        from specimen import publish_book_proof, proof_link
+        self.start("localize", True)
+        self.submit("submit-s")
+        for part in NAMES:
+            work = self.ver / part / "C/临时/汉化工作区"
+            (work / "临时").mkdir(parents=True)
+            (work / "工作台校样").mkdir()
+            target = work / "工作台校样/选字01.html"
+            target.write_bytes(b"test")
+            publish_book_proof(target)
+        self.assertEqual(set(self.next()["font_proofs"]), set(NAMES))
+        self.submit("submit-c1")
+        self.assertEqual(self.next()["font_proofs"], {"对象二":proof_link(target)})
+        target.unlink()
+        self.assertNotIn("font_proofs", self.next())
+        (work / "临时/.shiba-font-proof").write_text("../原稿/001.jpg", encoding="utf8")
+        self.assertNotIn("font_proofs", self.next())
+        self.assertEqual(self.submit("submit-c2"), "MERGE")
+
     def test_only_second_group_and_direct_rewind(self):
         self.assertEqual(self.start("localize",True),"SPLIT")
         self.assertEqual(self.next()["action"],"create_thread")

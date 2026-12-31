@@ -12,10 +12,13 @@ from cast_flow import Fault, SKILL, acceptance, check_path, editor, jobdir, load
 
 
 EDITOR_GUIDANCE = (
+    "通读后先用本稿实字和短译做选字页，立即回复可点击链接，确认后再正式嵌字。"
+    "待选就重发原链接，可继续初译。仅本稿已确认、用户已指明字体或明确授权代选的部分免问。「直接汉化」不代表代选。\n"
     "可亲自翻嵌，按难点分工。译稿和嵌字稿按需对照工作流内的规范。"
     "另派初译岗、嵌字岗时，首条消息各附对应规范路径。"
     "独审逐页核对原意和版面，可由同一位独立校对兼看。返修续原岗，复看改动及关联处。"
 )
+FONT_RELAY = "主编发回选字链接时，立即在用户当前对话展示，标明本稿，答复转回原主编。无需等到交稿。"
 
 
 def check_channel(state):
@@ -32,6 +35,36 @@ def workspace(job, state):
 
 def ps_path(path):
     return "'" + str(path).replace("'", "''") + "'"
+
+
+def specimen_command():
+    return ("按主编入口的 proofs.md 写选区，在本稿目录运行以下命令，把输出的选字链接贴到回复中\n"
+            f"python -I -B -X utf8 {ps_path(SKILL / 'scripts' / 'specimen.py')} --book '临时/字样选区.json'")
+
+
+def font_proofs(job, state):
+    """Only public links in this edition. A link implies neither a pending nor a confirmed choice."""
+    if state["phase"] != "LOCALIZE" or state.get("resume_phase"):
+        return {}
+    from cast_relay import NAMES
+    parts = [key for key in NAMES if key in state.get("remaining", ())] if state.get("split_editors") else [""]
+    links = {}
+    for part in parts:
+        work = jobdir(job, state) / part / "C" / "临时" / "汉化工作区"
+        marker = work / "临时" / ".shiba-font-proof"
+        try:
+            if not marker.is_file() or marker.resolve() != marker.absolute() or marker.stat().st_size > 32:
+                continue
+            name = check_path(marker).read_text(encoding="utf8")
+            if not re.fullmatch(r"选字[0-9]{2,9}\.html", name):
+                continue
+            target = work / "工作台校样" / name
+            if target.resolve() == target.absolute() and target.is_file():
+                from specimen import proof_link
+                links[part or "本稿"] = proof_link(check_path(target))
+        except (OSError, RuntimeError, UnicodeError, Fault):
+            continue  # Stale progress must not prevent dispatch or resume.
+    return links
 
 
 def receive_app(job):
@@ -74,6 +107,8 @@ def ticket(job, *, next_step=False):
         if phase in ROLE and not state.get("resume_phase"):
             check_channel(state)
             cli = state.get("entrypoint") == "cli"
+            if links := font_proofs(job, state):
+                result["font_proofs"] = links
             if phase == "LOCALIZE" and state.get("split_editors"):
                 from cast_relay import brief, NAMES
                 tickets = []
@@ -84,12 +119,13 @@ def ticket(job, *, next_step=False):
                 note = ("各稿独立，先发齐新票再等。每位主编只收自己的 prompt 和本稿协作设置。已开工的续原会话。"
                         if cli else "每张票交给独立主编，原样发票，已开工的续原会话。只转交本稿必要的委托信息。")
                 result.update(action="native_tasks" if cli else "create_threads", tickets=tickets,
-                              sender_note=note,
+                              sender_note=note + FONT_RELAY,
                               status=f"{flow} status {ps_path(job)}")
                 return result
             # This note belongs to the sender. Keep the role ticket free of routing advice.
+            note = "仅供派工者。原样使用 title 和 prompt。只补本次委托所需的已知事实、范围和页码对应，不追加推测、泛化警告或预设结论。"
             result.update(action="native_task" if cli else "create_thread",
-                          sender_note="仅供派工者。原样使用 title 和 prompt。只补本次委托所需的已知事实、范围和页码对应，不追加推测、泛化警告或预设结论。",
+                          sender_note=note + (FONT_RELAY if phase == "LOCALIZE" else ""),
                           title=thread_title(job, state), prompt=_ticket(job, state),
                           status=f"{flow} status {ps_path(job)}")
         elif phase == "REVIEW":
@@ -135,6 +171,7 @@ def _ticket(job, state):
     return (f"{intro}\n图包地址：原稿/\n"
             f"你是汉化主编。留在本 Codex 对话继续，禁止联网搜索。用原生工具，按提示词限定各岗范围。\n"
             f"本书目录：{work}\n主编入口：{card}\n{EDITOR_GUIDANCE}\n{cover}，{sound}。{sheets}\n"
+            f"{specimen_command()}\n"
             f"本书目录可按需测字、看选区、差分和版面：{visual} --help\n"
             f"主编核准后，在本书目录执行以下命令同时确认验收并收尾\n{finish}")
 

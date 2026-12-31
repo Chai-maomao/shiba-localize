@@ -642,6 +642,10 @@ def step(job, action, version=None, *, codex=False, approved_title=None, chief_c
     s = load(job)
     if action == "status":
         suffix = " " + s["active_part"] if s.get("active_part") else ""
+        if s["phase"] == "LOCALIZE" and s.get("entrypoint") == "codex":
+            from cast_chat import font_proofs
+            for part, link in font_proofs(job, s).items():
+                suffix += f"\n{part} · {link}"
         return f"{s['phase']} {s['mode']} v{s['version']:03}" + suffix
     if action == "title":
         return thread_title(job, s)
