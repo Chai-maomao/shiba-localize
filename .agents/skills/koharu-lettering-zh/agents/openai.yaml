@@ -1,0 +1,4 @@
+interface:
+  display_name: "柴猫猫汉化与角色介绍"
+  short_description: "人物稿与头像、作者定稿、日文人物页和关系图、独立汉化与校对"
+  default_prompt: "用 $koharu-lettering-zh 的独立调度入口处理指定路径。基座不读书稿。新书先交可编辑的人物稿，定稿后再由独立会话制页和汉化。返修沿用原有工程。"

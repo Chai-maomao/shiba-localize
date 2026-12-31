@@ -1,0 +1,145 @@
+{
+  "demo": true,
+  "books": [
+    {
+      "id": "demo-01",
+      "title": "雨宿りの手紙 [生肉]",
+      "author": "风铃印刷室",
+      "categories": [
+        "百合花園",
+        "生肉"
+      ],
+      "tags": [
+        "同人誌"
+      ],
+      "pagesCount": 32,
+      "comments": [
+        {
+          "_id": "1",
+          "_user": {
+            "_id": "r1"
+          },
+          "content": "求汉化",
+          "created_at": "2026-11-20T08:20:00+08:00",
+          "likesCount": 12,
+          "replies": [
+            {
+              "id": "2",
+              "user_id": "r2",
+              "text": "同求"
+            },
+            {
+              "id": "3",
+              "user_id": "r1",
+              "text": "蹲个汉化"
+            }
+          ]
+        },
+        {
+          "id": "4",
+          "user_id": "r3",
+          "text": "想问下有没有熟肉？",
+          "created_at": "2026-12-14"
+        },
+        {
+          "id": "5",
+          "user_id": "r4",
+          "text": "許願漢化",
+          "created_at": "2026-12-16"
+        },
+        {
+          "id": "6",
+          "user_id": "r5",
+          "text": "日语看不懂"
+        },
+        {
+          "id": "7",
+          "text": "同求汉化"
+        }
+      ]
+    },
+    {
+      "id": "demo-02",
+      "title": "星の地図 [日文]",
+      "author": "芥子室",
+      "tags": [
+        "百合",
+        "日文",
+        "同人誌"
+      ],
+      "pagesCount": 20,
+      "comments": [
+        {
+          "id": "8",
+          "user_id": "r1",
+          "text": "有无汉化？"
+        },
+        {
+          "id": "9",
+          "user_id": "r6",
+          "text": "汉化求踢！"
+        }
+      ]
+    },
+    {
+      "id": "demo-03",
+      "title": "星の地図 [中国翻訳]",
+      "author": "芥子室",
+      "tags": [
+        "百合",
+        "中文"
+      ],
+      "comments": []
+    },
+    {
+      "id": "demo-04",
+      "title": "金曜日の青",
+      "author": "未见书房",
+      "tags": [
+        "百合"
+      ],
+      "comments": [
+        {
+          "id": "10",
+          "user_id": "r5",
+          "text": "求翻译！"
+        }
+      ]
+    },
+    {
+      "id": "demo-05",
+      "title": "ふたりの本棚",
+      "author": "纸页社",
+      "tags": [
+        "百合",
+        "日文"
+      ],
+      "comments": [
+        {
+          "id": "11",
+          "user_id": "r3",
+          "text": "求汉化"
+        },
+        {
+          "id": "12",
+          "user_id": "r4",
+          "text": "从剧场版来的"
+        }
+      ]
+    },
+    {
+      "id": "demo-06",
+      "title": "風の音",
+      "tags": [
+        "日语"
+      ],
+      "comments": [
+        {
+          "id": "20",
+          "user_id": "r9",
+          "text": "求翻译"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>版面复看</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.55 "Microsoft YaHei UI",system-ui,sans-serif;color:#142c32;height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
+header,footer,.bar{display:flex;align-items:center;flex-wrap:wrap;gap:5px}header{padding:10px 14px;border-bottom:1px solid #dae2e2}h1{font-size:16px;margin:0 10px 0 0}h2{font-size:15px;margin:0 0 8px}
+button{font:inherit;border:1px solid transparent;background:none;border-radius:7px;color:inherit;cursor:pointer;padding:6px 10px}button:hover{background:#ecf5f2}button[aria-pressed=true]{background:#106453;color:white}button:focus-visible{outline:2px solid #1787e0;outline-offset:1px}
+#scale{margin-left:auto;background:#f4f6f6;border-radius:8px}main{display:grid;grid-template-columns:minmax(0,1fr) 306px;min-height:0}
+#area{overflow:auto;display:grid;align-items:safe center;justify-items:safe center;background:#1b2024;position:relative}
+#stage{position:relative;flex:none;overflow:hidden;background:#222}#art{display:block;width:100%;height:100%;user-select:none}#spot{position:absolute;border:2px solid #ff944a;box-shadow:0 0 0 1px #41281c;pointer-events:none}
+aside{padding:16px;overflow:auto;overflow-wrap:anywhere}section+section{border-top:1px solid #dce5e3;margin-top:16px;padding-top:14px}
+p{margin:5px 0;color:#52676c}.error{color:#a13b18}#legend{color:#135a4a;background:#eff6f3;padding:10px 12px;border-radius:6px}
+small,#coord{font:12px/1.55 Consolas,monospace;color:#58706f}.entry{display:block;width:100%;text-align:left;margin:5px 0;padding:8px;border:1px solid #d5dfde}.entry[aria-pressed=true] small{color:#fff}.entry small{display:block;margin-top:3px}
+footer{font-size:12px;padding:6px 16px;background:#f3f6f6;color:#455d61;justify-content:space-between}summary{cursor:pointer;font-weight:bold}em{font-style:normal;font-size:12px;color:#607675}
+@media(max-width:840px){main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 27vh}aside{padding:10px 14px}button{padding:4px 7px}header{padding:6px 10px}}
+</style>
+<header><h1 id="heading"></h1><nav class="bar" id="modes" aria-label="图层对照"></nav>
+<div class="bar" id="scale" aria-label="缩放"><button data-zoom="0">适应</button><button data-zoom="1">1:1</button><button data-zoom="2">2×</button></div></header>
+<main>
+<div id="area"><div id="stage"><img id="art" alt="页面" draggable="false"><div id="spot" hidden></div></div></div>
+<aside>
+<section><h2 id="source"></h2><p id="region"></p><p id="legend" aria-live="polite"></p><div id="notes"></div></section>
+<section><h2 id="count"></h2><p>结合原稿、清底和成图判断。点击定位，再点一次隐藏框线。</p><div id="hints"></div></section>
+<section id="metrics"><details><summary>测量与用字</summary><div id="measure"></div></details></section>
+</aside>
+</main>
+<footer><span>← → 切换同一位置的画面　·　Esc 隐藏框线</span><span id="coord">原稿像素</span></footer>
+<script type="application/json" id="data">__REPORT__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),data=JSON.parse($("data").textContent);
+const [ox,oy,w,h]=data.box,area=$("area"),stage=$("stage"),art=$("art"),spot=$("spot");
+const add=(parent,tag,value)=>{let item=document.createElement(tag);item.textContent=value;$(parent).append(item);return item};
+const fmt=number=>number.toLocaleString("zh-CN");
+const info={original:"看原字的位置、框线和想保留的笔画。",clean:"关字看边缘、灰印、白边和断纹。",final:"按实际阅读尺寸判断位置、字号和读序。",blend:"清底与反色原稿各占一半。中灰代表未变，也可能是完全没擦掉的旧笔画。",abs:"每个颜色通道的差值取绝对值后放大四倍。黑色代表未变。",sign:"与原稿相比，变亮标红，变暗标蓝。只看亮度，等亮色差请看绝对差。",paper:"拉开浅色层次，查看白底残迹。",dark:"拉开深色层次，查看黑底细节。",mask:(data.mask==="actual"?"绿色是提供的实际写回范围。":"绿色是方案预计写回范围，实际改动请看差分。")+"橙色是保护区。"};
+let mode=0,zoom=0,focus=null;
+$("heading").textContent=document.title="正文 "+String(data.page).padStart(3,"0")+" · 版面复看";
+$("source").textContent=data.source;
+$("region").textContent="区域 "+ox+", "+oy+"　"+w+" × "+h+" px";
+for(let t of data.errors)add("notes","p",t).className="error";
+for(let t of data.notes)add("notes","p",t);
+if(data.change){
+ const c=data.change;
+ add("notes","p","清底改动 "+fmt(c.changed)+" 像素"+(c.outside!=null?"，选区外 "+fmt(c.outside):"")+(c.protected?"，保护区内 "+fmt(c.protected):"")+"。");
+ add("notes","p","差分只表示像素变化，不能证明原字已经擦净。");
+}
+const choices=data.views.map((v,i)=>{let b=add("modes","button",v.label);b.onclick=()=>show(i);return b});
+function show(i){
+ mode=(i+choices.length)%choices.length;
+ let v=data.views[mode];
+ choices.forEach((b,n)=>b.setAttribute("aria-pressed",n===mode));
+ art.src=v.key+".png";art.alt=v.label;$("legend").textContent=info[v.key];
+}
+function locate(){
+ if(!focus){spot.hidden=true;return}
+ let [x,y,bw,bh]=focus.box;
+ spot.hidden=false;
+ Object.assign(spot.style,{left:100*(x-ox)/w+"%",top:100*(y-oy)/h+"%",width:100*bw/w+"%",height:100*bh/h+"%"});
+ area.scrollLeft=(x-ox+bw/2)*stage.offsetWidth/w-area.clientWidth/2;
+ area.scrollTop=(y-oy+bh/2)*stage.offsetHeight/h-area.clientHeight/2;
+}
+function size(next){
+ let factor=next||Math.min((area.clientWidth-8)/w,(area.clientHeight-8)/h,1);
+ zoom=next;stage.style.width=Math.max(1,Math.floor(w*factor))+"px";stage.style.height=Math.max(1,Math.floor(h*factor))+"px";
+ document.querySelectorAll("[data-zoom]").forEach(b=>b.setAttribute("aria-pressed",Number(b.dataset.zoom)===zoom));
+ locate();
+}
+function choose(item){
+ focus=item===focus?null:item;
+ entries.forEach((b,i)=>b.setAttribute("aria-pressed",data.hints[i]===focus));
+ if(focus)size(Math.max(1,zoom));else locate();
+}
+$("count").textContent="可选复看 · "+data.hints.length+" 处";
+const entries=data.hints.map(item=>{
+ let b=add("hints","button",item.what);b.className="entry";b.setAttribute("aria-pressed","false");
+ let t=document.createElement("small");t.textContent=item.box.join("  ");b.append(t);b.onclick=()=>choose(item);return b;
+});
+if(!entries.length)add("hints","p","没有自动提示，仍需看图。");
+for(let t of [...data.measurements,...data.metrics])add("measure","p",t);
+$("metrics").hidden=!$("measure").children.length;
+area.addEventListener("pointermove",e=>{
+ let r=art.getBoundingClientRect(),x=Math.floor((e.clientX-r.x)*w/r.width),y=Math.floor((e.clientY-r.y)*h/r.height);
+ $("coord").textContent=x>=0&&x<w&&y>=0&&y<h?"X "+(ox+x)+"   Y "+(oy+y):"原稿像素";
+});
+document.querySelectorAll("[data-zoom]").forEach(b=>b.onclick=()=>size(Number(b.dataset.zoom)));
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape")choose(null);
+ if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();show(mode+(e.key==="ArrowRight"?1:-1))}
+});
+new ResizeObserver(()=>size(zoom)).observe(area);
+show(0);size(0);
+</script>
+</html>

@@ -1,0 +1,225 @@
+[
+  {
+    "id": "all",
+    "name": "全部类型",
+    "tag": "",
+    "eh": "",
+    "aliases": []
+  },
+  {
+    "id": "gl",
+    "name": "百合 / GL",
+    "tag": "百合",
+    "eh": "female:yuri",
+    "aliases": [
+      "百合花园",
+      "gl",
+      "yuri",
+      "百合向",
+      "女生百合",
+      "女女",
+      "百合漫画",
+      "百合本",
+      "ガールズラブ",
+      "百合系",
+      "女性百合",
+      "纯百合"
+    ]
+  },
+  {
+    "id": "bl",
+    "name": "耽美 / BL",
+    "tag": "耽美",
+    "eh": "male:yaoi",
+    "aliases": [
+      "bl",
+      "yaoi",
+      "男男",
+      "ボーイズラブ",
+      "耽美漫画",
+      "腐向",
+      "耽美花园"
+    ]
+  },
+  {
+    "id": "bg",
+    "name": "男女恋爱 / BG",
+    "tag": "男女向",
+    "eh": "mixed:heterosexual",
+    "aliases": [
+      "男女恋爱",
+      "bg",
+      "nl",
+      "男女",
+      "男女爱情",
+      "heterosexual"
+    ]
+  },
+  {
+    "id": "general",
+    "name": "一般向",
+    "tag": "一般向",
+    "eh": "other:non-h",
+    "aliases": [
+      "全年龄",
+      "一般漫画",
+      "非成人向",
+      "non-h"
+    ]
+  },
+  {
+    "id": "original",
+    "name": "原创",
+    "tag": "原创",
+    "eh": "other:original",
+    "aliases": [
+      "オリジナル",
+      "original",
+      "原创作品"
+    ]
+  },
+  {
+    "id": "fan",
+    "name": "同人志",
+    "tag": "同人志",
+    "eh": "Doujinshi",
+    "aliases": [
+      "同人",
+      "同人本",
+      "doujin",
+      "doujinshi",
+      "同人誌",
+      "短篇同人"
+    ]
+  },
+  {
+    "id": "romance",
+    "name": "恋爱",
+    "tag": "恋爱",
+    "eh": "romance",
+    "aliases": [
+      "恋愛",
+      "恋爱漫画",
+      "爱情",
+      "romance",
+      "純愛",
+      "纯爱"
+    ]
+  },
+  {
+    "id": "life",
+    "name": "日常",
+    "tag": "日常",
+    "eh": "slice of life",
+    "aliases": [
+      "slice of life",
+      "日常系"
+    ]
+  },
+  {
+    "id": "comedy",
+    "name": "搞笑",
+    "tag": "搞笑",
+    "eh": "comedy",
+    "aliases": [
+      "喜剧",
+      "comedy",
+      "ギャグ"
+    ]
+  },
+  {
+    "id": "fantasy",
+    "name": "奇幻",
+    "tag": "奇幻",
+    "eh": "fantasy",
+    "aliases": [
+      "魔幻",
+      "异世界",
+      "fantasy",
+      "ファンタジー"
+    ]
+  },
+  {
+    "id": "scifi",
+    "name": "科幻",
+    "tag": "科幻",
+    "eh": "sci-fi",
+    "aliases": [
+      "科幻漫画",
+      "SF",
+      "science fiction",
+      "sci-fi"
+    ]
+  },
+  {
+    "id": "action",
+    "name": "动作冒险",
+    "tag": "动作",
+    "eh": "action",
+    "aliases": [
+      "冒险",
+      "热血",
+      "战斗",
+      "action",
+      "adventure",
+      "冒険"
+    ]
+  },
+  {
+    "id": "mystery",
+    "name": "悬疑推理",
+    "tag": "悬疑",
+    "eh": "mystery",
+    "aliases": [
+      "推理",
+      "悬疑推理",
+      "mystery",
+      "ミステリー"
+    ]
+  },
+  {
+    "id": "horror",
+    "name": "恐怖",
+    "tag": "恐怖",
+    "eh": "horror",
+    "aliases": [
+      "惊悚",
+      "horror",
+      "ホラー"
+    ]
+  },
+  {
+    "id": "sport",
+    "name": "运动",
+    "tag": "运动",
+    "eh": "sports",
+    "aliases": [
+      "体育",
+      "竞技",
+      "sports",
+      "スポーツ"
+    ]
+  },
+  {
+    "id": "drama",
+    "name": "剧情",
+    "tag": "剧情",
+    "eh": "drama",
+    "aliases": [
+      "ドラマ",
+      "drama",
+      "剧情向"
+    ]
+  },
+  {
+    "id": "healing",
+    "name": "治愈",
+    "tag": "治愈",
+    "eh": "iyashikei",
+    "aliases": [
+      "治愈系",
+      "癒し",
+      "iyashikei"
+    ]
+  }
+]

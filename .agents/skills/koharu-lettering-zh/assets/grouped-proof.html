@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hans"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>原字分组与中文试排</title>
+<style>
+:root{--ink:#202923;--pine:#175947;--soft:#60706a;--paper:#f5f4ee;--red:#ab412b;--line:#d1d6cc;--serif:"Noto Serif SC",SimSun,serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 "Microsoft YaHei UI",sans-serif}main{max-width:1120px;margin:auto;padding:24px clamp(12px,3vw,42px) 44px}
+h1,h2,p{margin:0}h1{font:700 clamp(24px,4vw,34px)/1.45 var(--serif);letter-spacing:.04em;margin:16px 0 4px}h2{font-size:20px;line-height:1.5}.book{font:italic bold 20px Georgia;color:var(--pine)}header,.line,.actions,.options,.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+header{border-bottom:1px solid #7b8d81;padding-bottom:16px;gap:8px}.actions{justify-content:flex-start;gap:8px}button,input,select{font:inherit;color:inherit;min-width:0}button,select{cursor:pointer}button{padding:7px 13px;background:white;border:1px solid #acb9ae;border-radius:5px;font-size:14px}button:hover,.tile:hover{border-color:var(--pine);background:#f4faf4}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #d49253;outline-offset:2px}.primary,.primary:hover{background:var(--pine);color:white;border-color:var(--pine)}small,.sub,.hint,.cue{font-size:13px;color:var(--soft)}.sub{font-size:14px}
+.bar{padding:10px 0;margin:12px 0 0;border-bottom:1px solid var(--line);background:var(--paper);position:sticky;top:0;z-index:2}nav{display:flex;gap:6px;flex-wrap:wrap}nav a{text-decoration:none;color:var(--pine);font-weight:bold;font-size:13px;padding:4px 7px;border-radius:3px}nav a:hover{background:#dfe9e2}#progress{font-size:13px;color:var(--pine)}
+article{padding:22px 0 24px;border-bottom:1px solid #bcc7bc;scroll-margin-top:100px}.line{gap:9px}.title{display:flex;align-items:center;gap:13px}.letter{font:italic bold 31px Georgia;color:var(--red);border-right:1px solid #c5cec4;padding-right:13px}.cue{margin-top:4px;max-width:560px}.options{justify-content:flex-start;gap:10px}label{cursor:pointer;font-size:14px}input[type=checkbox]{accent-color:var(--pine);vertical-align:middle;width:16px;height:16px}
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));margin-top:14px}
+.tile{border:1px solid var(--line);border-radius:6px;background:white;overflow:hidden;min-width:0}.pair{display:grid;grid-template-columns:1.2fr 1fr;align-items:stretch;padding:0;width:100%;border:0;cursor:zoom-in;border-radius:0}.pair:focus-visible{outline-offset:-3px}.pane{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;min-width:0;padding:12px 8px 6px}.pane:last-child{background:#eaf1ea}.reading{flex:auto;min-height:143px;display:flex;justify-content:center;align-items:center;width:100%}.reading img{display:block;width:100%;height:143px;object-fit:contain}.reading .cn{mix-blend-mode:multiply;height:var(--height);max-height:143px}
+.pane span{font-size:12px;color:var(--soft)}.tilefoot{border-top:1px solid #e2e6df;padding:8px 11px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px}.tilefoot select{background:white;border:1px solid var(--line);border-radius:4px;font-size:12px;padding:4px;color:var(--pine)}
+.zh{writing-mode:vertical-rl;white-space:pre;line-height:1.4;letter-spacing:.05em;font-size:24px;color:#5f766a}.warning,.pane .warning{color:var(--red)}.hint{margin-top:8px}.system{color:var(--pine);font-weight:600}.empty{color:var(--soft);font-size:14px}.inherit{font-size:13px;color:var(--pine);padding:5px}
+dialog{width:min(870px,95vw);border:0;border-radius:9px;max-height:92dvh;padding:20px;color:var(--ink);background:var(--paper)}dialog::backdrop{background:#142921a8}body:has(dialog[open]){overflow:hidden}.faces{display:grid;grid-template-columns:repeat(auto-fit,minmax(137px,1fr));gap:10px;margin-top:12px}.face{padding:9px 4px;display:flex;align-items:center;flex-direction:column;gap:7px;justify-content:space-between;line-height:1.4;font-size:13px}.face .reading{min-height:124px}.face img{height:min(var(--height),124px);max-width:100%;object-fit:contain}.face.active{box-shadow:inset 0 0 0 2px var(--pine);background:#eef5ee}.face small{font-size:11px}.faces .reading img{height:min(var(--height),124px)}#phrase{max-width:100%;padding:6px;font-size:14px;border:1px solid var(--line);border-radius:4px;background:white}#other{flex:1;padding:7px;border:1px solid var(--line);border-radius:4px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+#zoom .pair{cursor:default;background:white;margin-top:14px}.big .reading{min-height:42vh}.big .reading img{height:46vh}.big .reading .cn{height:calc(2.5 * var(--height));max-height:46vh}.big .zh{font-size:clamp(26px,6vw,52px)}footer{padding:20px 0}.msg{background:var(--pine);color:white;position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:4;padding:10px 20px;border-radius:6px;max-width:90vw;width:max-content}.msg:empty{display:none}textarea{width:100%}
+@media(max-width:760px){.bar{position:static}.tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}.actions button{padding:6px 9px}.options{width:100%}.options button{flex:1}dialog{padding:13px}.faces{grid-template-columns:repeat(auto-fit,minmax(117px,1fr))}.cue{font-size:13px}.line{align-items:flex-start}nav{gap:0}.tilefoot{padding:8px}.tilefoot select{max-width:51%}}
+.book,.face,.options button{overflow-wrap:anywhere;max-width:100%}.options,#other{min-width:0}.zh{max-height:100%}
+.fontbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.fontbar input,.fontbar select{font:inherit;font-size:14px;min-width:0;border:1px solid var(--line);padding:8px 10px;background:white;border-radius:5px;color:inherit}
+#font-search{flex:1 1 180px}#font-tally{white-space:nowrap;font-size:13px}.ft-weight{font-size:11px;color:#64726b}
+.fontbar label{font-size:13px;display:flex;align-items:center;gap:4px}
+.face:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+</style></head><body><main>
+<header><div class="book" id="book"></div>
+<div class="actions"><button id="read">载入方案</button><input type="file" hidden id="file" accept=".json,application/json"><button id="copy">复制分配</button><button id="save" class="primary">保存草稿</button></div></header>
+<h1>原字分组与中文试排</h1>
+<p class="sub">点击字样放大对照，右下角可改组。每组可比较 <span id="faceCount"></span> 款本机试样，也可共用同一款字体。</p>
+<div class="bar"><nav id="nav"></nav><div id="progress"></div></div>
+<div id="grid"></div><footer><div class="line"><button id="reset">恢复原分组</button><small>页码从封面算起。试字只用于比较笔形，字号、方向和描边随原稿调整。</small></div>
+<p class="hint">试样取自制作时本机可用的字体。红框表示字体缺字。导出的方案包含分组和字体名，不含字体文件。</p><textarea id="manual" hidden readonly rows="10"></textarea></footer></main>
+<div role="status" class="msg" id="msg"></div>
+<dialog id="choose"><div class="line"><h2 id="which"></h2><button data-close>关闭</button></div>
+<div class="row"><label for="phrase">对照字样</label><select id="phrase"></select></div>
+<div class="fontbar">
+ <input id="font-search" type="search" placeholder="搜索字体、字重或拼音名" aria-label="搜索字体">
+ <select id="font-origin" aria-label="字体来源"><option value="">全部来源</option><option value="local">本地字库</option><option value="live">Windows 基础</option></select>
+ <label><input id="font-covered" type="checkbox">本组不缺字</label>
+ <span id="font-tally" role="status"></span>
+</div>
+<div id="faces" class="faces"></div>
+<div class="row"><input id="other" maxlength="100" placeholder="其他本机字体全名" aria-label="其他本机字体全名"><button id="assign">使用此字体</button><button id="clear">清空选择</button></div>
+<p class="hint">缺字提示涵盖本组所有试样。选择后可继续调整。</p></dialog>
+<dialog id="zoom"><div class="line"><h2 id="caption"></h2><button data-close>关闭</button></div><div class="big" id="compare"></div><p class="hint" id="detail"></p><div class="row"><button id="prev">上一处</button><button id="next">下一处</button><button class="primary" id="selectHere">比较本组字体</button></div></dialog>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),cfg=JSON.parse($('data').textContent),groups=cfg.groups,faces=cfg.faces;
+$('book').textContent=cfg.title;
+document.title=cfg.title+' · 原字分组与中文试排';
+$('faceCount').textContent=faces.length;
+const separate=new Set();
+const el=(tag,cls='',text='')=>{const x=document.createElement(tag);x.className=cls;x.textContent=text;return x};
+const button=(name,fn,cls)=>{const b=el('button',cls,name);b.onclick=fn;return b};
+const items=groups.flatMap(g=>g.samples.map(s=>({...s,origin:g.key})));
+items.forEach((s,i)=>s.i=i);
+let which,zoomIndex,timer,customID=0;
+let assigned=items.map(s=>s.origin),fonts=groups.map(()=>'');
+const label=g=>g.key+'　'+g.name;
+const group=k=>groups.find(g=>g.key===k);
+const members=k=>items.filter(s=>assigned[s.i]===k);
+const source=k=>group(k)?.optional&&!separate.has(k)?'A':k;
+const font=k=>fonts[groups.indexOf(group(source(k)))];
+const find=n=>faces.find(f=>f.name===n);
+const missing=(f,arr)=>f?[...new Set(arr.map(s=>f.samples[s.i].missing).join(''))].join(''):'';
+const notice=t=>{clearTimeout(timer);$('msg').textContent=t;timer=setTimeout(()=>$('msg').textContent='',4200)};
+const localFonts=new Map();
+async function local(n){
+ if(!localFonts.has(n))localFonts.set(n,(async()=>{
+ try{const family='Custom'+(++customID),face=await new FontFace(family,'local("'+n.replace(/["\\]/g,'\\$&')+'")').load();document.fonts.add(face);return family}catch{return ''}
+ })());
+ return localFonts.get(n)
+}
+function chinese(s,f){
+ const box=el('div','reading');
+ const rows=Math.max(...s.zh.split('/').map(t=>t.length));
+ box.style.setProperty('--height',(rows*29+9)+'px');
+ if(f){const im=el('img','cn');im.src=f.samples[s.i].src;im.alt=s.zh.replaceAll('/','');box.append(im)}
+ else box.append(el('div','zh',s.zh.replaceAll('/','\n')));
+ return box
+}
+function pair(s,large=false){
+ const k=assigned[s.i],n=font(k),f=find(n);
+ const wrap=el(large?'div':'button','pair'),left=el('div','pane'),right=el('div','pane');
+ const box=el('div','reading'),im=el('img');im.src=s.url;im.alt=s.caption;
+ box.append(im);left.append(box,el('span','','原字 · 第 '+s.page+' 页'));
+ const miss=missing(f,[s]),txt=el('span',miss?'warning':'',miss?'缺「'+miss+'」':f?'实字试样':n?'读取中':'中文示意');
+ const cn=chinese(s,f);right.append(cn,txt);
+ if(!f&&n)local(n).then(id=>{if(id){cn.firstChild.style.fontFamily=id;cn.firstChild.style.color='#111';txt.textContent='本机字体'}else{txt.className='warning';txt.textContent='未读取 · 系统字'}});
+ wrap.append(left,right);
+ if(!large){wrap.onclick=()=>zoom(s.i);wrap.setAttribute('aria-label','放大第'+s.page+'页'+s.use)}
+ return wrap
+}
+function draw(){
+ $('grid').replaceChildren();$('manual').hidden=true;
+ const active=groups.filter(g=>assigned.some(k=>source(k)===g.key));
+ const filled=active.filter(g=>font(g.key));
+ const used=new Set(filled.map(g=>font(g.key))).size;
+ $('progress').textContent='已选 '+filled.length+' / '+active.length+' 组　·　'+used+' 款字体'+(used>5?'　·　同类字组可共用字体':'');
+ $('progress').classList.toggle('warning',used>5);
+ $('save').textContent=active.length===filled.length?'保存方案':'保存草稿';
+ for(const g of groups){
+  const k=g.key,arr=members(k),n=font(k),f=find(n),a=el('article');a.id='g'+k;
+  const line=el('div','line'),intro=el('div'),head=el('h2','title'),opts=el('div','options');
+  head.append(el('span','letter',k),el('span','',g.name));intro.append(head,el('p','cue',g.cue));
+  if(g.optional){const l=el('label'),check=el('input');check.type='checkbox';check.checked=separate.has(k);check.setAttribute('aria-label',g.name+'单独选字');check.onchange=()=>{if(check.checked)separate.add(k);else separate.delete(k);draw()};l.append(check,'单独选字');opts.append(l)}
+  if(source(k)!==k)opts.append(el('span','inherit','跟随 A'+(n?' · '+n:'')));
+  else if(active.includes(g))opts.append(button(n?n+'　更换':'比较字体',()=>choose(k),n?'system':'primary'));
+  line.append(intro,opts);a.append(line);
+  const tiles=el('div','tiles');
+  for(const s of arr){
+   const card=el('div','tile'),foot=el('div','tilefoot'),sel=el('select');
+   sel.setAttribute('aria-label','第'+s.page+'页'+s.use+'的分组');
+   for(const target of groups)sel.add(new Option(label(target),target.key));
+   sel.value=k;
+   sel.onchange=()=>{assigned[s.i]=sel.value;draw();notice('第 '+s.page+' 页「'+s.use+'」已移到 '+label(group(sel.value)))};
+   foot.append(el('b','',s.use),sel);card.append(pair(s),foot);tiles.append(card);
+  }
+  if(!arr.length)tiles.append(el('p','empty','暂无样本，可从其他组移入。'));
+  a.append(tiles);
+  const miss=missing(f,arr);
+  if(miss)a.append(el('p','hint warning',n+' 缺少「'+miss+'」，需要补字或更换字体。'));
+  $('grid').append(a)
+ }
+}
+function choose(k,idx){
+ which=k;
+ const arr=items.filter(s=>source(assigned[s.i])===k);
+ if(!arr.length)return;
+ $('which').textContent=label(group(k))+'　·　试字';
+ $('phrase').replaceChildren();
+ for(const s of arr)$('phrase').add(new Option(s.use+'　'+s.zh.replaceAll('/','')+'　·　第 '+s.page+' 页',s.i));
+ $('phrase').value=String(idx??arr[0].i);
+ $('other').value=find(font(k))?'':font(k);
+ $('font-search').value='';$('font-origin').value='';$('font-covered').checked=false;
+ const norm=v=>String(v||'').toLowerCase().replace(/[\s._-]+/g,'');
+ const paint=()=>{
+  const s=items[Number($('phrase').value)];
+  $('faces').replaceChildren();
+  const query=norm($('font-search').value),kind=$('font-origin').value;
+  let visible=0;
+  for(const f of faces){
+   if(kind&&(kind==='live')!==(f.origin==='Windows'))continue;
+   if(query&&![f.name,f.family,f.local,f.weight,f.origin,...(f.aliases||[])].some(v=>norm(v).includes(query)))continue;
+   if($('font-covered').checked&&missing(f,arr))continue;
+   const miss=missing(f,arr),b=button('',()=>setFont(f.name),'face'+(font(k)===f.name?' active':''));
+   b.append(chinese(s,f),el('div','',f.name),el('small',miss?'warning':'',miss?'本组缺「'+miss+'」':font(k)===f.name?'当前选择':'本组试字齐全'));
+   if(f.origin||f.weight)b.insertBefore(el('span','ft-weight',[f.origin,f.weight].filter(Boolean).join(' · ')),b.lastChild);
+   visible++;
+   $('faces').append(b);
+  }
+  $('font-tally').textContent=visible+' / '+faces.length+' 款';
+  if(!visible)$('faces').append(el('p','hint','没有匹配的字体。请清空搜索或放宽筛选。'));
+ };
+ $('font-search').oninput=paint;$('font-origin').onchange=paint;$('font-covered').onchange=paint;
+ $('phrase').onchange=paint;paint();$('choose').showModal();$('choose').scrollTop=0
+}
+function setFont(n){if(n.length>100||/[\u0000-\u001f\u007f]/.test(n)){notice('请填写有效字体名。');return}fonts[groups.indexOf(group(which))]=n;$('choose').close();draw()}
+$('assign').onclick=()=>{if($('other').value.trim())setFont($('other').value.trim());else $('other').focus()};
+$('clear').onclick=()=>setFont('');
+function zoom(i){
+ zoomIndex=(i+items.length)%items.length;
+ const s=items[zoomIndex],k=assigned[s.i];
+ $('caption').textContent=label(group(k))+'　·　'+s.use;
+ $('compare').replaceChildren(pair(s,true));
+ $('detail').textContent='第 '+s.page+' 页（'+s.file+'）　'+s.caption+'　／　'+s.zh.replaceAll('/','')+'　·　'+(font(k)||'尚未选字');
+ $('selectHere').onclick=()=>{$('zoom').close();choose(source(k),s.i)};
+ if(!$('zoom').open)$('zoom').showModal()
+}
+$('prev').onclick=()=>zoom(zoomIndex-1);$('next').onclick=()=>zoom(zoomIndex+1);
+$('zoom').onkeydown=e=>{if(e.key==='ArrowLeft')zoom(zoomIndex-1);if(e.key==='ArrowRight')zoom(zoomIndex+1)};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('reset').onclick=()=>{assigned=items.map(s=>s.origin);draw();notice('已恢复分组，保留所选字体。')};
+function snapshot(){
+ const mappings=groups.map((g,i)=>{
+  const k=g.key,n=font(k),f=find(n);
+  return {id:k,category:g.name,enabled:k===source(k),font:k===source(k)?n:'',previewFont:f?f.local:n,weight:f?f.weight:null,inherit:k===source(k)?null:'A',missing:missing(f,members(k)),samples:members(k).map(s=>s.i),...(f?.sha256?{sha256:f.sha256,index:f.index||0}:{})}
+ });
+ return {format:'lettering-fonts-1',specimen:cfg.key,title:cfg.title,state:items.every(s=>font(assigned[s.i]))?'assigned':'draft',mappings,placements:items.map(s=>({page:s.page,file:s.file,box:s.box,use:s.use,group:assigned[s.i]}))}
+}
+$('save').onclick=()=>{
+ const v=snapshot(),a=el('a'),u=URL.createObjectURL(new Blob([JSON.stringify(v,null,2)],{type:'application/json'}));
+ a.href=u;a.download=cfg.title.replace(/[\\/:*?"<>|]/g,'_')+' · 分组与选字'+(v.state==='draft'?'草稿':'方案')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),15000)
+};
+$('copy').onclick=async()=>{
+ const v=snapshot(),t=[cfg.title+' · 分组与选字',...v.mappings.map(m=>m.id+' '+m.category+'　'+(m.enabled?m.font||'待定':'跟随 A')+(m.missing?'（缺'+m.missing+'）':'')),...items.filter(s=>s.origin!==assigned[s.i]).map(s=>'第'+s.page+'页 '+s.use+'　'+s.origin+' → '+assigned[s.i])].join('\n');
+ try{await navigator.clipboard.writeText(t);notice('已复制分组和选字。')}catch{$('manual').hidden=false;$('manual').value=t;$('manual').focus();$('manual').select();notice('按 Ctrl+C 复制已选文字。')}
+};
+$('read').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+ const file=$('file').files[0];if(!file)return;
+ try{
+  if(file.size>262144)throw Error();
+  const v=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+  if(v.format!=='lettering-fonts-1'||v.specimen!==cfg.key||v.title!==cfg.title||!Array.isArray(v.mappings)||!Array.isArray(v.placements)||v.mappings.length!==groups.length||v.placements.length!==items.length)throw Error();
+  const next=groups.map(g=>{
+   const m=v.mappings.find(m=>m.id===g.key);
+   if(typeof m.font!=='string'||m.font.length>100||/[\u0000-\u001f\u007f]/.test(m.font)||typeof m.enabled!=='boolean'||(!g.optional&&!m.enabled))throw Error();
+   return m.font
+  });
+  const pos=items.map((s,i)=>{
+   const p=v.placements[i];
+   if(!group(p.group)||p.page!==s.page||p.use!==s.use||p.file!==s.file||JSON.stringify(p.box)!==JSON.stringify(s.box))throw Error();
+   return p.group
+  });
+  for(const g of groups){
+   const m=v.mappings.find(m=>m.id===g.key);
+   const indices=items.filter(s=>pos[s.i]===g.key).map(s=>s.i);
+   if(m.category!==g.name||m.inherit!==(m.enabled?null:'A')||JSON.stringify(m.samples)!==JSON.stringify(indices))throw Error();
+  }
+  separate.clear();
+  for(const g of groups)if(g.optional&&v.mappings.find(m=>m.id===g.key).enabled)separate.add(g.key);
+  assigned=pos;fonts=next;draw();notice('已载入分组和选字。')
+ }catch{notice('请选择本版分组页导出的 JSON 文件。旧版分组不同，无法直接套用。')}
+ $('file').value=''
+};
+for(const g of groups){const link=el('a','',g.key+' '+g.name);link.href='#g'+g.key;$('nav').append(link)}
+draw();
+</script></body></html>

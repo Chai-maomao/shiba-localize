@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>__TITLE__ · 柴猫猫汉化</title>
+<style>
+:root{color-scheme:dark;--paper:#f9f3ec;--pink:#ffb9b4;--mint:#b2e4d7;--d:#17161b;--edge:#37343c;--faint:#b6b0bc;--bar:#201f25;--hi:#38353f;--stage:#131216}
+*{box-sizing:border-box}body{margin:0;background:var(--stage);font:14px/1.6 "Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;color:var(--paper);height:100vh;height:100dvh;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+button,input,select{color:inherit;font:inherit}button,select{background:transparent;border:0;cursor:pointer;border-radius:8px}button{padding:0 12px;white-space:nowrap;height:35px;display:inline-flex;align-items:center;justify-content:center;gap:7px}button:hover,summary:hover{background:var(--hi)}button:disabled{opacity:.3;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline}svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}strong{font-weight:600}
+header,footer{background:var(--bar);display:grid;align-items:center;gap:15px;padding:0 22px;flex-shrink:0}
+header{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);min-height:64px;border-bottom:1px solid var(--edge)}
+.title,.tools,.modes,.buttons,.current,.datahead,.buttons div{display:flex;align-items:center}.title{gap:11px;min-width:0;white-space:nowrap}.title strong{font-size:16px;line-height:1.25;overflow:hidden;text-overflow:ellipsis}.title svg{width:29px;height:29px;stroke:none;fill:var(--pink)}.rating{font:600 11px/1.5 system-ui;color:var(--pink);border:1px solid #795452;border-radius:5px;padding:1px 5px;letter-spacing:.5px}
+.modes{padding:3px;border-radius:10px;background:#121116;gap:2px}.modes button{font-weight:500;height:32px;padding:0 19px;color:#cbc7d0}.modes button[aria-pressed=true]{background:var(--paper);color:#27242b;font-weight:600}.tools{justify-content:flex-end;gap:4px}.tools button[aria-pressed=true]{background:#423338;color:var(--pink)}.tools button.square{width:34px;padding:0}
+#mid{flex:1;min-height:0;display:flex;position:relative}#viewport{flex:1;min-width:0;min-height:0;position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-color:#514b58 transparent;scrollbar-width:thin}
+#spread{min-width:100%;min-height:100%;display:flex;align-items:center;justify-content:center;width:max-content;height:max-content;gap:14px;padding:14px 22px;position:relative}
+figure{padding:0;margin:0;position:relative;line-height:0;box-shadow:0 6px 26px #0006;flex-shrink:0}figure img{display:block;width:100%;height:auto;user-select:none;cursor:zoom-in}
+#spread[data-zoom=actual] img{cursor:zoom-out}figcaption{display:none}#spread[data-mode=both] figure{margin-top:22px}#spread[data-mode=both] figcaption{display:block;position:absolute;top:-25px;left:0;font-size:12px;line-height:1.5;color:var(--faint)}#spread[data-mode=both] #zfig figcaption{color:var(--mint)}
+#region{border:2px solid #df524e;outline:1px solid white;position:absolute;box-shadow:0 0 0 3px #dd51434d;background:#ff9d7426;border-radius:4px;pointer-events:none}
+footer{min-height:65px;border-top:1px solid var(--edge);grid-template-columns:1fr minmax(280px,2fr) 1fr;gap:24px;padding-bottom:env(safe-area-inset-bottom)}
+.current{gap:9px;white-space:nowrap;font-variant-numeric:tabular-nums}.current span{color:var(--faint);font-size:13px}.current b{font-weight:400;font-size:13px;margin-left:5px;color:#d9d6dd}
+input{background:#17161b;border:1px solid #46434f;border-radius:7px;padding:6px 10px}#jump{width:52px;height:33px;text-align:center;font-weight:600;letter-spacing:1px}#slide{margin:0;padding:0;flex:1;min-width:30px;border:0;height:4px;border-radius:4px;cursor:pointer;appearance:none;background:linear-gradient(to right,var(--pink) 0 var(--val),#514d58 var(--val) 100%)}#slide::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;background:var(--pink);box-shadow:0 1px 6px #0006}#slide::-moz-range-thumb{border:0;width:14px;height:14px;background:var(--pink);border-radius:50%}
+.buttons{gap:12px}.buttons button{gap:5px;padding:0 6px}.buttons svg{width:16px}.credit{justify-self:end;color:var(--faint);font-size:12px;white-space:nowrap}.credit a{margin-left:12px}
+aside{width:min(370px,39vw);border-left:1px solid var(--edge);flex-shrink:0;background:#211f26;display:flex;flex-direction:column}.datahead{padding:15px 16px 9px;gap:8px}.datahead strong{font-size:15px;flex:1}.datahead button{padding:0 7px}#notes{overflow:auto;flex:1;padding:1px 19px 24px;scrollbar-width:thin;scrollbar-color:#4d4854 transparent}
+aside input{margin:0 17px 12px;width:calc(100% - 34px);height:36px}.sub{color:var(--faint);font-size:12px;line-height:1.6;margin:6px 0 13px}
+p{margin:0 0 10px;line-height:1.85;overflow-wrap:anywhere}p em{display:block;margin-bottom:0;font-size:12px;color:var(--pink);font-style:normal;font-weight:600}p em[data-actor="1"]{color:var(--mint)}p em[data-actor="2"]{color:#c4c7ff}p[data-sound=true] em{color:#b3a6b9}p[data-sound=true]{font-size:13px;color:#d2cbd5}summary{cursor:pointer;border-radius:6px;padding:8px 0;margin-top:10px;color:var(--mint)}.entry{height:auto;display:block;width:100%;white-space:normal;text-align:left;border-bottom:1px solid #393640;border-radius:0;line-height:1.65;padding:10px 5px;overflow-wrap:anywhere}.entry small,.entry span,.entry b{display:block}.entry small{font-size:11px;color:var(--pink)}.entry span{font-size:13px;color:var(--faint)}.entry b{font-weight:400;font-size:14px}#close svg{width:16px}
+#problem{padding:18px;position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);max-width:30em;background:var(--bar);border:1px solid var(--edge);border-radius:12px}
+dialog{background:#29272d;color:var(--paper);border:1px solid #4d4a52;border-radius:15px;max-width:min(460px,90%);padding:22px}dialog::backdrop{background:#08070ab0}dialog h2{font-size:18px;margin:0 0 16px}dialog p{font-size:13px;color:#d6d1db}kbd{font:12px monospace;display:inline-block;border:1px solid #5c5762;padding:2px 7px;border-radius:4px;margin-right:5px;background:var(--bar)}dialog button{background:var(--paper);color:var(--d);float:right}dialog button:hover{background:var(--mint)}
+@media(max-width:970px){.credit span,.tools .wide{display:none}.modes button{padding:0 13px}footer{grid-template-columns:auto minmax(220px,1fr) auto;gap:12px}.title{gap:7px}.title strong{font-size:14px}.tools{gap:0}}
+@media(max-width:720px){header{display:flex;flex-wrap:wrap;gap:4px 8px;padding:7px 11px;min-height:auto;justify-content:space-between}.title svg{width:23px;height:23px}.tools{margin-left:auto;gap:1px}.tools button{padding:0 8px;font-size:13px}.modes{order:3;width:100%}.modes button{flex:1;height:30px}.title strong{font-size:13px}.rating{font-size:10px;padding:0 3px}#spread{padding:8px;gap:6px}.credit{display:none}footer{min-height:55px;grid-template-columns:auto 1fr;padding:5px 10px max(5px,env(safe-area-inset-bottom));gap:5px}#jump{width:43px;font-size:13px;padding:4px}.current{gap:5px}.current b,.buttons span{display:none}.buttons{gap:4px}.buttons button{padding:0 9px}aside{position:absolute;right:0;top:0;bottom:0;width:min(92vw,368px);box-shadow:-5px 0 30px #0008;z-index:5}.tools #help{display:none}}
+@media(max-width:395px){.title strong{max-width:108px}.title{gap:4px}.tools button{padding:0 6px}.tools svg{width:16px}.tools .tiny{display:none}}
+/* The fitted spread already fits both axes. A transient scrollbar while the
+   overlay or image loads can move the centre by half a scrollbar width. */
+#viewport:has(> #spread[data-zoom=fit]){overflow:clip}
+.page-pane{display:contents}
+#spread[data-zoom=manual]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%;width:100%;min-width:0;min-height:0;overflow:hidden;align-items:stretch}
+#spread[data-zoom=manual][data-mode=both]{padding-top:34px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#spread[data-zoom=manual] .page-pane{display:block;flex:1 1 0;overflow:auto;overscroll-behavior:contain;min-width:0;min-height:0;overflow-anchor:none;scrollbar-color:#5d5667 transparent;scrollbar-width:thin}
+#spread[data-zoom=manual] figure{display:block;margin:0;box-shadow:none}
+#spread[data-zoom=manual] figcaption{display:none}
+#spread[data-zoom=manual][data-mode=both] .page-pane::before{content:attr(data-label);position:absolute;top:9px;font-size:12px;color:var(--faint);pointer-events:none}
+#spread[data-zoom=manual] .page-pane:last-child::before{color:var(--mint)}
+#spread[data-zoom=manual] img{cursor:zoom-out}
+#scaleLabel{font-variant-numeric:tabular-nums}
+@media(max-width:720px){#spread[data-zoom=manual][data-mode=both]{padding-top:29px}#spread[data-zoom=manual][data-mode=both] .page-pane::before{top:5px}}
+</style>
+</head>
+<body>
+<header>
+<div class="title"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 15C0-2 21-5 16 15M17 15C19-4 40 9 17 15M18 17C42 13 26 36 18 17M16 18C23 37 3 36 16 18M14 16C-7 26-1 3 14 16"/><circle cx="16" cy="16" r="3" fill="#ffdb91"/></svg><strong>__TITLE__</strong>__RATING__</div>
+<div class="modes" aria-label="阅读模式"><button type="button" data-mode="zh" aria-pressed="false">简中</button><button type="button" data-mode="jp" aria-pressed="false">原稿</button><button type="button" data-mode="both" aria-pressed="true">对照</button></div>
+<div class="tools"><button id="scale" title="Ctrl + 滚轮缩放，Ctrl + 0 还原整页。按 Z 切换整页、适宽、原大"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="M15 15l6 6M7 10h6m-3-3v6"/></svg><span id="scaleLabel">整页</span></button>
+<button id="open" aria-pressed="false" aria-controls="drawer" title="打开译稿与搜索 (T)"><svg viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/></svg><span class="tiny">译稿</span></button>
+<button id="help" class="square" aria-label="键盘操作" title="键盘操作 (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.8 2.8 0 1 1 4.3 2.4c-.9.6-1.6.9-1.6 2.1M12 17v-.2"/></svg></button></div>
+</header>
+<div id="mid">
+<main id="viewport" aria-label="书页"><div id="spread" data-mode="both" data-zoom="fit">
+<div class="page-pane" data-label="原稿"><figure id="jfig"><figcaption>原稿</figcaption><img id="jp" alt="日文原稿" draggable="false"><span id="region" hidden></span></figure></div>
+<div class="page-pane" data-label="简体中文"><figure id="zfig"><figcaption>简体中文</figcaption><img id="zh" alt="简中成稿" draggable="false"></figure></div>
+</div><div id="problem" role="alert" hidden>找不到这一页的图片。请把本页和原稿、成稿、标记图源一起保留。</div></main>
+<aside id="drawer" hidden><div class="datahead"><strong id="chapter"></strong><button id="close" aria-label="收起译稿"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button></div><input type="search" id="find" aria-label="搜索全书" placeholder="搜索全书中文或日文" maxlength="70" autocomplete="off"><div id="notes"></div></aside>
+</div>
+<footer>
+<div class="current"><input type="text" id="jump" aria-label="前往阅读页" inputmode="numeric" maxlength="__PLACES__" value="001"><span>/ __COUNT__</span><b id="where" aria-live="polite"></b></div>
+<div class="buttons"><button id="prev" aria-label="上一页"><svg viewBox="0 0 24 24"><path d="M14 4l-8 8 8 8"/></svg><span>上一页</span></button>
+<input type="range" min="1" max="__TOTAL__" value="1" id="slide" aria-label="拖动翻页">
+<button id="next" aria-label="下一页"><span>下一页</span><svg viewBox="0 0 24 24"><path d="M10 4l8 8-8 8"/></svg></button></div>
+<div class="credit"><span>柴猫猫个人汉化</span>__LINK__</div>
+</footer>
+<dialog id="keys"><h2>阅读与校对</h2><p><kbd>←</kbd><kbd>→</kbd>翻页　<kbd>Home</kbd><kbd>End</kbd>首尾</p><p><kbd>1</kbd>简中　<kbd>2</kbd>原稿　<kbd>3</kbd>左右对照</p><p><kbd>Z</kbd>缩放　<kbd>T</kbd>译稿　<kbd>/</kbd>搜索　<kbd>Esc</kbd>收起</p><p><kbd>A</kbd>箭头指出问题　<kbd>D</kbd>虚线框标排版　<kbd>S</kbd>实线框标影响阅读的大错误。箭头可单击或拖动。虚线框和实线框都要拖动才画。使用框工具时，单击画面只会取消虚线框批注的输入焦点。按住 Shift 拖动可在已有标记上再画。</p><p>拖线移动，拖端点或框角调整。画完可在旁边写批注，自动保存。回车收起，Shift+回车换行。点「批注页」补写或定位。<kbd>H</kbd>隐藏或显示标记　<kbd>Ctrl Z</kbd>撤销　<kbd>Esc</kbd>返回浏览。点击「导出标记」回传单个 HTML，也可从右侧菜单导出 JSON。换浏览器后可导入文件接着标。</p><p><kbd>Ctrl + 滚轮</kbd>以鼠标所指位置为中心同步缩放，普通滚轮同步滚动。<kbd>Ctrl + 0</kbd>回到整页。</p><p>浏览时点图切换原大和整页。对照模式下左边是原稿，右边是简中。点逐字对照中的条目可在原稿上定位。日文辨读以原图为准。</p><button id="dismiss">知道了</button></dialog>
+<script id="reader-options" type="application/json">__OPTIONS__</script>
+<script id="book" type="application/json">__BOOK__</script>
+<script>
+__JS__
+</script>
+</body>
+</html>

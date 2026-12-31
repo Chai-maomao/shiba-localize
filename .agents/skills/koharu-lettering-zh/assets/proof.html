@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>原文字样选配</title>
+<style>
+:root{--paper:#f3f1ea;--ink:#172e2a;--green:#176859;--grey:#586560;--line:#d2d5cc;--coral:#af4732;--white:#fffef9;--font:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased}button,input,select{color:inherit;font:inherit}
+button,label.toggle,summary{cursor:pointer}button{background:none;border:none;padding:0}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #dd8750;outline-offset:3px}
+main{max-width:1270px;margin:auto;padding:26px clamp(16px,4vw,66px) 45px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #89968a;padding-bottom:14px;gap:12px;font-weight:600}
+.brand{display:flex;align-items:center;gap:13px;letter-spacing:.12em}.badge{display:grid;place-items:center;width:32px;height:32px;background:var(--green);color:white;font:700 22px "SimSun",serif;border-radius:2px}
+#title{font-size:14px;overflow-wrap:anywhere;text-align:right}.intro{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:22px 0 25px}h1,h2,p,figure{margin:0}
+h1{font:700 clamp(29px,3vw,39px)/1.32 "Noto Serif SC","SimSun",serif;letter-spacing:.045em;margin-bottom:7px}
+.intro p,.tip{color:var(--grey);font-size:14px}.actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.action{border-radius:5px;padding:9px 17px;border:1px solid #8fa199;font-size:14px;font-weight:600;white-space:nowrap;background:var(--white)}
+.action.primary{color:white;background:var(--green);border-color:var(--green)}.action:hover{box-shadow:inset 0 0 0 2px #9fb8ad}.action:disabled{opacity:.52;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}.panel{padding:19px 21px 15px;background:var(--white);box-shadow:0 1px 1px #21392d0c;border:1px solid var(--line);border-radius:6px;min-width:0}
+.line{display:flex;align-items:center;justify-content:space-between;gap:12px}.line h2{font-size:19px;letter-spacing:.045em;display:flex;align-items:center;gap:12px}.index{font:italic 700 26px/1.1 Georgia,serif;color:var(--coral);border-right:1px solid #d8dbd1;padding-right:12px}
+.cue{color:var(--grey);font-size:13px}.samples{display:flex;gap:10px;margin:15px 0 14px}.piece,.preview{background:#fff;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px;border:1px solid #e0e2dc;border-radius:4px;position:relative;overflow:hidden}
+.piece{cursor:zoom-in}.piece:hover{border-color:var(--green)}.piece img{display:block;max-width:100%;max-height:142px;width:100%;height:142px;object-fit:contain;object-position:center}
+.piece span,.preview figcaption{text-align:center;width:100%;font-size:12px;margin-top:6px;color:var(--grey);white-space:nowrap}
+.preview{background:#edf2ec;border-color:transparent;flex-basis:0;flex-grow:.87}.demo{height:142px;max-width:100%;width:100%;display:flex;align-items:center;justify-content:center;color:#344b42;gap:6px;font-size:23px;line-height:1.18;overflow:hidden}
+.demo .vert{writing-mode:vertical-rl;text-orientation:mixed;letter-spacing:.06em;white-space:nowrap}.demo span{flex:none}.demo.short{font-size:clamp(25px,2.2vw,32px);gap:9px}.demo.ready{color:#0f2823}.preview figcaption{color:#2f6152}.demo:not(.ready){color:#708179}
+.selector{display:flex;align-items:center;gap:10px}.selector label{font-size:14px;white-space:nowrap;font-weight:600}
+.selector input{display:block;width:100%;min-width:0;border:1px solid #aebdb1;border-radius:4px;padding:8px 12px;height:41px;font-size:14px;background:#fff}
+.selector input:disabled{background:#eeefe9;border-color:#ddd}
+.hint{font-size:12px;color:var(--grey);margin-top:7px;min-height:19px}.hint.good{color:var(--green)}.hint.bad{color:#9e411f}
+.optional{grid-column:1/-1;padding:15px 21px}.optional .samples{width:100%;max-width:620px;margin:0}
+.optional .body{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:center;margin-top:15px}.optional .selector{flex-wrap:wrap;justify-content:flex-start}.optional .selector label{min-width:100%}
+.optional .piece img,.optional .demo{height:80px}.optional .demo .vert{writing-mode:horizontal-tb}.optional .demo{font-size:19px}
+.toggle{display:flex;align-items:center;gap:6px;color:var(--green);font-size:14px;font-weight:700}.toggle input{accent-color:var(--green);height:18px;width:18px}.notchosen .controls{display:none}.notchosen .body{display:block}.notchosen .samples{width:100%;max-width:100%}
+.notchosen .preview{display:none}.notchosen .piece img{height:48px}
+.foot{margin-top:20px;border-top:1px solid #b8c1b8;padding:18px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.foot small{color:var(--grey)}#status{color:var(--green);font-weight:600;min-height:24px}textarea{width:100%;padding:12px;border:1px solid #9cb3aa;resize:vertical;font:15px/1.6 var(--font)}
+.note{font-size:13px;color:var(--grey);padding-top:2px}#big{border:none;padding:16px;border-radius:6px;background:var(--white);width:min(780px,94vw);color:var(--ink);text-align:center}#big::backdrop{background:#102723b0}#big img{margin:18px auto 5px;display:block;max-height:69vh;width:100%;height:60vh;object-fit:contain}#cap{font-size:15px;font-weight:600}
+@media(max-width:1000px){.intro{align-items:flex-start;flex-direction:column;gap:14px}.actions{justify-content:flex-start}.grid{gap:12px}.line .cue{font-size:12px}.panel{padding:15px}.piece span,.preview figcaption{font-size:11px}.line{flex-wrap:wrap;gap:4px 8px}.samples{gap:6px}.selector label{font-size:13px}}
+@media(max-width:790px){.grid,.optional .body{display:block}.panel{margin-bottom:12px}.optional .controls{margin-top:12px}.optional .selector{flex-wrap:nowrap}.optional .selector label{min-width:auto}.brand{flex-shrink:0}.selector{gap:8px}.action{padding:7px 11px}.piece,.preview{padding:5px}.piece img,.demo{height:132px}.demo{font-size:21px;gap:4px}.line h2{font-size:17px}.intro p{font-size:13px}.intro{padding:18px 0}.piece span,.preview figcaption{white-space:normal}.optional .demo{font-size:16px}.optional .demo .vert{writing-mode:vertical-rl}main{padding-top:15px}}
+@media print{body{background:white}.grid{gap:10px;display:grid;grid-template-columns:1fr 1fr}.actions,#status,button.action,.note,.tip,textarea{display:none!important}.panel{break-inside:avoid;padding:10px}.piece img,.demo{height:110px}.optional .body{display:flex}.optional .samples{max-width:60%}main{padding:0}h1{font-size:25px}.line{flex-wrap:wrap}.selector label{font-size:11px}.selector input{border:none}.hint{font-size:10px}.panel, .preview{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><span class="badge">字</span><span>汉化校样</span></div><div id="title"></div></header>
+<section class="intro">
+ <div><h1>原文字样与中文选配</h1><p id="intro"></p></div>
+ <div class="actions"><button class="action" id="read">载入方案</button><input type="file" id="file" accept=".json,application/json" hidden>
+  <button class="action" id="copy">复制分配</button><button class="action primary" id="save">保存方案</button></div>
+</section>
+<datalist id="families"></datalist>
+<section class="grid" id="grid" aria-label="按字样选字体"></section>
+<footer>
+ <div class="foot"><div id="count"></div><small>本地试排。方案保存书名、样张编号和字体分配，不含图片和字体文件。</small></div>
+ <div id="status" aria-live="polite"></div>
+ <textarea hidden id="manual" readonly rows="7" aria-label="可复制的字体方案"></textarea>
+ <p class="note">同一款字可以兼用。试字只供观察笔形，最终字号、字距和描边要回到原图逐框确认。未识别的字体仍可记录，嵌字前需核对可用性与授权。</p>
+</footer>
+</main>
+<dialog id="big"><div class="line"><span id="cap"></span><button class="action" id="close">收起</button></div><img alt="原字放大" id="large"></dialog>
+<script type="application/json" id="proof-data"><!--PROOF_DATA--></script>
+<script>
+'use strict';
+const $=s=>document.getElementById(s), cfg=JSON.parse($('proof-data').textContent);
+const activeRows=[], nodes=new Map(), opt=cfg.groups.find(g=>g.optional);
+const el=(tag,cls,txt)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(txt!=null)a.textContent=txt;return a};
+const inform=s=>{$('status').textContent=s};
+document.title=cfg.title+' · 字样选配'; $('title').textContent=cfg.title;
+$('intro').textContent='点击原字可放大。'+ (opt?'先选前 '+(cfg.groups.length-1)+' 组，有需要再单独分配最后一组。':'按编号选字，同一字体可以分给多组。');
+cfg.fonts.forEach(f=>{const option=el('option');option.value=f;$('families').append(option)});
+function show(s,key){
+ $('cap').textContent=key+'　·　第 '+s.page+' 页　'+s.caption;
+ $('large').src=s.url; $('big').showModal();
+}
+$('close').onclick=()=>$('big').close();
+$('big').addEventListener('click',e=>{if(e.target===$('big'))$('big').close()});
+let ticket=0;
+function syncCount(){
+ const enabled=activeRows.filter(r=>!r.input.disabled);
+ const filled=enabled.filter(r=>r.input.value.trim());
+ const distinct=new Set(filled.map(r=>r.input.value.trim().toLowerCase()));
+ $('count').textContent='已分配 '+filled.length+' / '+enabled.length+' 组　·　共 '+distinct.size+' 种字体';
+ $('save').textContent=filled.length<enabled.length?'保存草稿':'保存方案';
+}
+const aliases={'沐瑶软笔':['Muyao-Softbrush','沐瑶软笔手写体'],'清松手写体 8':['清松手写体8','JasonHandwriting8'],'寒蝉全圆体':['ChillRoundFRegular','寒蝉全圆体Regular','ChillRoundF','Chill Round F'],'975 圆体':['975Maru SC','975MaruSC-Regular','975Yuan','975 Round'],'思源宋体':['Source Han Serif SC'],'思源黑体':['Source Han Sans SC'],'微软雅黑':['Microsoft YaHei','MicrosoftYaHei']};
+async function preview(r){
+ const turn=++ticket; r.ticket=turn;
+ const txt=r.input.value.trim();
+ r.demo.classList.remove('ready');r.demo.style.fontFamily='';r.cap.textContent='中文示意';
+ r.hint.className='hint';r.hint.textContent=txt?'正在核对本机字体…':'可选列表里的字体，或填写字由里的名称。';
+ r.found=false; r.local='';
+ if(!txt||r.input.disabled)return;
+ if(!/[\u0000-\u001f\u007f]/.test(txt))for(const candidate of [txt,...(aliases[txt]||[])]){
+  try{
+   const id='Specimen_'+turn, clean=candidate.replace(/["\\]/g,'\\$&');
+   const font=new FontFace(id,'local("'+clean+'")');
+   await font.load();
+   if(turn!==r.ticket)return;
+   if(r.live)document.fonts.delete(r.live);
+   document.fonts.add(font);r.live=font;r.found=true;r.local=candidate;
+   r.demo.style.fontFamily=id;r.demo.classList.add('ready');r.cap.textContent='本机试字';
+   r.hint.className='hint good';r.hint.textContent='已读取 '+candidate+'，排印时还会检查缺字。';return;
+  }catch(err){}
+ }
+ if(turn!==r.ticket)return;
+ r.hint.className='hint bad';r.hint.textContent='浏览器未读取到此字。已保留名称，示意区暂用系统字。';
+}
+function refresh(r){
+ if(r.check){r.input.disabled=!r.check.checked;r.panel.classList.toggle('notchosen',r.input.disabled)}
+ $('manual').hidden=true;inform('');syncCount();preview(r);
+}
+for(const g of cfg.groups){
+ const panel=el('article','panel'+(g.optional?' optional':'')), line=el('div','line'),h=el('h2');
+ h.append(el('span','index',g.key),document.createTextNode(g.name));line.append(h,el('span','cue',g.cue));
+ let check=null;
+ if(g.optional){
+  const label=el('label','toggle');check=el('input');check.type='checkbox';check.id='optional';
+  label.append(check,document.createTextNode('单独用字'));line.append(label);
+ }
+ const body=el('div','body'),samples=el('div','samples');
+ for(const s of g.samples){
+  const b=el('button','piece'), im=el('img');im.src=s.url;im.alt=s.caption;
+  b.type='button';b.setAttribute('aria-label','放大第 '+s.page+' 页原字 '+s.caption);
+  b.append(im,el('span','', '原作 · 第 '+s.page+' 页'));b.onclick=()=>show(s,g.key);samples.append(b);
+ }
+ const demo=el('div','demo'),fig=el('figure','preview'),cap=el('figcaption','', '中文示意');
+ for(const col of g.demo.split('/'))demo.append(el('span','vert',col));
+ demo.style.flexDirection='row-reverse';if(!g.optional&&Math.max(...g.demo.split('/').map(c=>c.length))<=2)demo.classList.add('short');
+ fig.append(demo,cap);samples.append(fig);
+ const controls=el('div','controls'), selector=el('div','selector'),label=el('label','',g.key+' 组用字'),input=el('input'),hint=el('p','hint');
+ input.id='font-'+g.key;input.setAttribute('list','families');input.autocomplete='off';input.maxLength=100;input.placeholder='填写或选择中文字体';input.spellcheck=false;label.htmlFor=input.id;
+ selector.append(label,input);controls.append(selector,hint);body.append(samples,controls);panel.append(line,body);$('grid').append(panel);
+ const row={g,input,check,panel,hint,demo,cap};
+ nodes.set(g.key,row);activeRows.push(row);
+ input.addEventListener('input',()=>refresh(row));if(check)check.onchange=()=>refresh(row);refresh(row);
+}
+function snapshot(){
+ const mappings=activeRows.map(r=>({id:r.g.key,category:r.g.name,enabled:!r.input.disabled,font:r.input.disabled?'':r.input.value.trim(),previewFont:r.input.disabled?'':r.local||''}));
+ const complete=mappings.every(m=>!m.enabled||m.font);
+ return {format:'lettering-fonts-1',title:cfg.title,specimen:cfg.key,state:complete?'assigned':'draft',mappings};
+}
+$('save').onclick=()=>{
+ const v=snapshot(),u=URL.createObjectURL(new Blob([JSON.stringify(v,null,2)],{type:'application/json'})),a=el('a');
+ a.href=u;a.download=cfg.title.replace(/[\\/:*?"<>|]/g,'')+'_'+(v.state==='draft'?'选字草稿':'选字方案')+'.json';
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
+ inform(v.state==='draft'?'已导出草稿，仍有待选项。可用“载入方案”继续。':'已导出字体分配。把文件交给嵌字者即可，当前工程保持原样。');
+};
+$('copy').onclick=async()=>{
+ const v=snapshot(),t=[cfg.title+'　'+(v.state==='draft'?'选字草稿':'选字方案'),...v.mappings.map(m=>m.id+'　'+m.category+'　'+(m.enabled?m.font||'待定':'沿用前面的字体'))].join('\n');
+ try{await navigator.clipboard.writeText(t);$('manual').hidden=true;inform('已复制。可直接把编号和字体名发给嵌字者。')}
+ catch(e){$('manual').hidden=false;$('manual').value=t;$('manual').focus();$('manual').select();inform('已选中分配文字，按 Ctrl+C 即可复制。')}
+};
+$('read').onclick=()=>$('file').click();
+function restore(v){
+ if(v.format!=='lettering-fonts-1'||v.specimen!==cfg.key||!Array.isArray(v.mappings)||v.mappings.length!==activeRows.length)throw Error('此方案与当前书或样张不匹配。');
+ const updates=[];
+ for(const r of activeRows){
+  const q=v.mappings.find(x=>x.id===r.g.key);
+  if(!q||typeof q.enabled!=='boolean'||(!r.check&&!q.enabled)||typeof q.font!=='string'||q.font.length>100||/[\u0000-\u001f\u007f]/.test(q.font))throw Error('文件中的字体分配不完整。');
+  updates.push([r,q]);
+ }
+ for(const [r,q] of updates){r.input.value=q.font;if(r.check)r.check.checked=q.enabled;refresh(r)}
+ inform('已载入当前书的选字方案。');
+}
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{if(f.size>65536)throw Error('请选择本页导出的 JSON 小文件。');restore(JSON.parse((await f.text()).replace(/^\uFEFF/,'')))}
+ catch(err){inform('未载入。'+(err instanceof SyntaxError?'文件不是有效的 JSON。':err.message))}
+ e.target.value='';
+};
+</script>
+</body>
+</html>

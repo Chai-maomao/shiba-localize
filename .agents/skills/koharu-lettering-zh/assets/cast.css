@@ -1,0 +1,72 @@
+@page {size: 1254px 1771px; margin:0}
+*{box-sizing:border-box}
+:root{--paper:#fffdf7;--ink:#211c24;--tone:#b2253b;--min:"Noto Serif JP","Yu Mincho",serif;--gothic:"Noto Sans JP","Meiryo",sans-serif}
+:lang(zh){--min:"Noto Serif SC","SimSun",serif;--gothic:"Noto Sans SC","Microsoft YaHei",sans-serif}
+body{margin:0;background:#eee;color:var(--ink);font:500 25px/1.62 var(--gothic);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+section{width:1254px;height:1771px;position:relative;break-after:page;background:var(--paper);padding:0 62px;overflow:hidden}
+section:last-child{break-after:auto}
+section.cast-notice{background:#fff;color:#000;padding:0}
+section.cast-notice:before{content:none}
+.cast-notice p{position:absolute;left:56px;right:56px;bottom:54px;margin:0;padding:0;border:0;
+  font:500 23px/1.62 "Yu Gothic","Meiryo","Noto Sans JP",sans-serif;letter-spacing:.01em;text-align:left;line-break:strict}
+section:before{content:"";position:absolute;left:0;top:34px;width:100%;border-top:4px solid var(--tone)}
+h1,h2,h3,figure,p{margin:0}
+header,footer,.by,.photos{display:flex;align-items:center}
+header,footer{justify-content:space-between}
+header{height:240px;border-bottom:5px solid;padding-top:30px}
+h1{font:900 96px/1.3 var(--min);letter-spacing:.04em;white-space:nowrap}
+h1:first-letter,aside,i,b,strong{color:var(--tone)}
+aside{max-width:455px;max-height:135px;font:800 28px/1.55 var(--min);white-space:pre-line}
+main{height:1410px;display:grid;grid-auto-rows:minmax(0,1fr);align-content:center}
+main.n1{height:870px;margin:270px 0}
+main.n2{height:1160px;margin:125px 0}
+main.n3{height:1290px;margin:60px 0}
+article{display:grid;align-items:center;min-height:0;border-top:1.5px solid #bcb2aa}
+article:first-child{border-top:0}
+article:nth-child(4n+3),article:nth-child(4n+4){--tone:#16625e}
+.person{grid-template-columns:472px minmax(0,1fr);gap:43px}
+.person>div:last-child{min-width:0}
+.photos{gap:12px;justify-content:center}
+figure{width:230px}
+img{display:block;object-fit:cover;object-position:center;width:230px;height:230px;border:1px solid #28191755}
+.photos figure:only-child{width:267px}
+.photos figure:only-child img{width:267px;height:267px}
+figcaption{margin-top:9px;text-align:center;font:600 19px/1.4 var(--gothic);white-space:nowrap}
+.by{gap:20px;white-space:nowrap}
+i{font:bold italic 44px/1 Georgia,serif;letter-spacing:-.05em}
+h2{font:900 54px/1.3 var(--min);letter-spacing:.04em}
+small{margin-left:auto;font-size:21px}
+b{display:block;font:800 27px/1.5 var(--min);margin:13px 0 10px}
+p{font-size:24px;text-align:justify;line-break:strict}
+b:empty{display:none}
+.edge{grid-template-columns:280px 1fr 280px;gap:26px;text-align:center}
+.side img{width:182px;height:182px;margin:0 auto}
+h3{font:850 32px/1.4 var(--min);margin-top:7px}
+.via{font:750 28px/1.55 var(--min);white-space:pre-line;padding:0 10px 20px}
+.arrow{position:relative;height:4px;background:var(--tone);margin:24px 0 0}
+.arrow:after,.arrow.both:before{content:"";position:absolute;width:20px;height:20px;top:-10px;right:1px;border-top:4px solid var(--tone);border-right:4px solid var(--tone);transform:rotate(45deg)}
+.arrow.both:before{left:1px;transform:rotate(-135deg)}
+.memo{font-size:29px;white-space:pre-line;padding:18px 38px}
+footer{height:121px;border-top:4px solid;font-size:20px;padding-bottom:10px}
+footer i{font-size:32px;color:var(--ink)}
+strong{max-width:998px}
+/* Long captions and metadata wrap without covering the next portrait. */
+figcaption,.by{white-space:normal}
+.by{flex-wrap:wrap;row-gap:3px}
+h2,small,figcaption,.person p,.person b,.memo,.via,h3,aside,strong{overflow-wrap:anywhere}
+.by h2,.by small,.side,.via,.photos,figure{min-width:0}
+main.measure{height:auto!important;margin:0!important;grid-auto-rows:max-content;grid-template-rows:none!important}
+main.measure article{min-height:max-content}
+/* Short cast lists of five or six still fit on one sheet. Overflow checks remain active. */
+.people:is(.n5,.n6) .person{grid-template-columns:360px minmax(0,1fr);gap:28px}
+.people:is(.n5,.n6) figure,.people:is(.n5,.n6) .photos figure:only-child{width:170px}
+.people:is(.n5,.n6) .photos img,.people:is(.n5,.n6) .photos figure:only-child img{width:170px;height:170px}
+.people:is(.n5,.n6) figcaption{font-size:17px;margin-top:6px}
+.people:is(.n5,.n6) h2{font-size:42px}
+.people:is(.n5,.n6) b{margin:6px 0;font-size:24px}
+.text-only .by{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 20px;padding-left:18px;align-items:baseline}
+.text-only small{grid-column:2;margin-left:0}
+.text-only small:empty{display:none}
+.text-only b{margin-top:0}
+.side h3:only-child{margin:0;font-size:38px}
+@media screen {section{margin:15px auto}}
