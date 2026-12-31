@@ -5,12 +5,25 @@ internal sealed partial class Engine {
     internal Task LoadFixture()=>Discover("mock-only.exe",CancellationToken.None);
 }
 internal partial class Desk{
+    static void CheckLimitHighlights(StartChoice dialog,bool api){
+        static IEnumerable<Run> Runs(DependencyObject node){
+            if(node is TextBlock text)return text.Inlines.OfType<Run>();
+            return LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>().SelectMany(Runs);
+        }
+        var red=Runs((DependencyObject)dialog.Details.Content).Where(r=>
+            r.Foreground is SolidColorBrush {Color:{R:>150,G:<90,B:<90}}).Select(r=>r.Text).ToArray();
+        string[] required=["局限","可能无法恢复","点「发送」后才开工","需回 App",
+            api?"服务商计费":"消耗更多 tokens",api?"以服务商上报为准":"无法在 App 侧栏"];
+        if(required.Any(term=>!red.Any(s=>s.Contains(term)))||red.Any(s=>s.Contains("尚未创建任务")||s.Contains("工作台有哪些")))
+            throw new Exception("start dialog should highlight only the limitations");
+    }
     Task AnswerProduction(Action<StartChoice> answer){
         // Run inside the modal dispatcher, after layout and before any real work.
         if(!preview||Engine.TestStorage==null)throw new Exception("mock only");
         return Dispatcher.InvokeAsync(()=>{
             var dialog=OwnedWindows.OfType<StartChoice>().Single();
             try{
+                CheckLimitHighlights(dialog,engine.ActiveApi!=null);
                 if(dialog.Target!=ProductionTarget.Cancel||!dialog.Back.IsCancel||
                    dialog.DeskButton.IsDefault||dialog.AppButton.IsDefault||
                    dialog.Back.Content.ToString()!="退出"||dialog.AppButton.Content.ToString()!="交给 Codex APP"||

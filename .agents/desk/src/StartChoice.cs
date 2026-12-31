@@ -1,3 +1,4 @@
+using System.Windows.Documents;
 namespace Shiba;
 
 internal enum ProductionTarget { Cancel, App, Desk }
@@ -14,28 +15,40 @@ internal sealed class StartChoice : Window {
         Width=Math.Min(620,SystemParameters.WorkArea.Width);
         MaxHeight=SystemParameters.WorkArea.Height;SizeToContent=SizeToContent.Height;
 
-        static TextBlock Copy(string text,string color=Ink){
-            var t=T(text,14,color);t.TextWrapping=TextWrapping.Wrap;t.TextTrimming=TextTrimming.None;
+        static Run Limit(string text)=>new(text){Foreground=ColorOf("#BD242C"),FontWeight=FontWeights.SemiBold};
+        static TextBlock WithRuns(TextBlock block,params Run[] parts){
+            foreach(var part in parts)block.Inlines.Add(part);
+            return block;
+        }
+        static TextBlock Copy(string color,params Run[] parts){
+            var t=WithRuns(T("",14,color),parts);t.TextWrapping=TextWrapping.Wrap;t.TextTrimming=TextTrimming.None;
             t.LineHeight=23;t.Margin=Gap(top:4);return t;
         }
-        static StackPanel Topic(string title,string text){
-            var group=Stack(T(title,15,Ink,true),Copy(text,"#455B55"));
+        static StackPanel Topic(string title,params Run[] parts){
+            var group=Stack(T(title,15,Ink,true),Copy("#455B55",parts));
             group.Margin=Gap(top:16);return group;
         }
         var route=apiHost==null
-            ?"工作台使用本机 Codex CLI 和左侧模型设置。基座在 CLI 内派工，你无法在 App 侧栏逐个打开岗位对话。两种方式可用的工具和上下文可能不同。"
-            :"工作台会按左侧设置把各岗所需的文字和图片发给 "+apiHost+"，由该服务商计费。可用工具和上下文长度取决于所选模型与服务商。";
+            ?Topic("模型与分工",new("工作台使用本机 Codex CLI，基座按左侧模型设置派工。\n你"),
+                Limit("无法在 App 侧栏逐个打开岗位对话"),new("。两种方式的"),Limit("工具和上下文可能不同"),new("。"))
+            :Topic("模型与分工",new("工作台会把各岗所需的"),Limit("文字和图片发给 "+apiHost),
+                new("，"),Limit("由该服务商计费"),new("。\n可用工具和上下文长度"),Limit("取决于所选模型与服务商"),new("。"));
         var usage=apiHost==null
-            ?"在工作台中继续会消耗 Codex 额度。同稿试跑中，工作台曾比 App 用掉更多 tokens。重复读图、交接和重试都可能增加用量与耗时。总量含缓存，无法直接换算成扣费。"
-            :"开始后会产生 API 请求。多岗重复读图、交接和重试都会增加用量和耗时。工作台显示的 tokens 以服务商上报为准，实际费用请看服务商账单。";
+            ?Topic("用量与耗时",new("在工作台中继续会"),Limit("消耗 Codex 额度"),new("。同稿试跑中，工作台曾比 App "),
+                Limit("消耗更多 tokens"),new("。重复读图、交接和重试都"),Limit("可能增加用量与耗时"),
+                new("。总量含缓存，"),Limit("无法直接换算成扣费"),new("。"))
+            :Topic("用量与耗时",new("开始后会产生 API 请求。多岗重复读图、交接和重试都会"),Limit("增加用量和耗时"),
+                new("。\n工作台显示的 tokens "),Limit("以服务商上报为准"),new("，实际费用请看服务商账单。"));
         var app=Box(Stack(T("交给 Codex APP 后",15,Accent,true),
-            Copy("工作台先登记任务并打开新对话。你在 App 点「发送」后才开工，模型和权限以 App 设置为准。仍可在工作台查看进度、文件和校样，定稿或提交回执后需回 App 通知对应岗位。",Accent)),
+            Copy(Accent,new("登记后将打开新对话。在 App "),Limit("点「发送」后才开工"),
+                new("，模型和权限以 App 为准。\n这里可查进度、文件和校样。定稿或提交回执后，"),Limit("需回 App 通知对应岗位"),new("。"))),
             Light,"Transparent",10,14);
         app.Margin=Gap(top:18);
-        var body=Stack(T("工作台有哪些局限？",21,Ink,true),
-            Copy("尚未创建任务。点「退出」可返回新建页，保留已选原稿和设置。",Gray),
-            Topic("模型与分工",route),Topic("用量与耗时",usage),
-            Topic("中断与恢复","在工作台里可以直接回复岗位、交回校样。收进托盘可继续运行。彻底退出或重启后，已保存的阶段和文件会保留，但原会话、缓存和未发送的消息可能无法恢复。"),
+        var body=Stack(WithRuns(T("",21,Ink,true),new("工作台有哪些"),Limit("局限"),new("？")),
+            Copy(Gray,new Run("尚未创建任务。点「退出」可返回新建页，保留已选原稿和设置。")),
+            route,usage,
+            Topic("中断与恢复",new("在工作台可直接回复岗位、交回校样。收进托盘后仍能继续运行。\n彻底退出或重启后，文件和进度仍在，但"),
+                Limit("原会话、缓存和未发送的消息可能无法恢复"),new("。")),
             app);
         body.Margin=new(24,20,24,20);
         Details=new ScrollViewer{Content=body,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,
