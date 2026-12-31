@@ -3,7 +3,24 @@ import base64, io, json, math
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont,ImageOps,ImageFilter,ImageColor
 from functools import lru_cache
-WEIGHTS=Path(r"E:\AI\Koharu\app\store\huggingface\models\mayocream--lama-manga\snapshots\f91c85b26913b3e83f9877867b4c336da3675238\lama-manga.safetensors")
+import os
+
+RUNTIME=Path(__file__).resolve().parents[2]/"资源"/"运行环境"
+LAMA=Path("mayocream--lama-manga/snapshots/f91c85b26913b3e83f9877867b4c336da3675238/lama-manga.safetensors")
+
+def model_root(*files):
+    candidates=[os.environ.get("SHIBA_KOHARU_MODELS"), RUNTIME/"models"]
+    config=RUNTIME/"koharu-models.path"
+    if config.is_file():
+        candidates.append(config.read_text(encoding="utf-8-sig").strip())
+    for value in candidates:
+        if not value:continue
+        base=Path(value)
+        if base.is_absolute() and all((base/file).is_file() for file in files):
+            return base
+    return RUNTIME/"models"
+
+WEIGHTS=model_root(LAMA)/LAMA
 
 def check(value):
     if not value:raise ValueError("invalid layout")

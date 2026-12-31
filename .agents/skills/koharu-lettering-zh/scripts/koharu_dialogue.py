@@ -2,7 +2,7 @@
 Based on Koharu d72fc4d7 recognize and inpaint/flat (see koharu-mit.txt).
 """
 from pathlib import Path
-import json, os
+import json
 import numpy as np
 from PIL import Image
 import desk_review as review
@@ -69,8 +69,8 @@ def candidates(im,detections):
 
 class Engine:
     def __init__(self):
-        from local_letter import WEIGHTS
-        base=Path(os.environ.get("SHIBA_KOHARU_MODELS") or WEIGHTS.parents[3])
+        from local_letter import model_root
+        base=model_root(Path(LAYOUT)/"model.safetensors",Path(HAYAI)/"model.safetensors",Path(HAYAI)/"tokenizer.json")
         if not base.is_absolute() or not all((base/sub/name).is_file() for sub,name in (
                 (LAYOUT,"model.safetensors"),(HAYAI,"model.safetensors"),(HAYAI,"tokenizer.json"))):
             raise FileNotFoundError("Koharu weights")

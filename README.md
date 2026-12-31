@@ -95,6 +95,36 @@ HTML 包含标记页的画面、局部放大和批注，可离线打开。JSON �
 
 更多用法见[工作流消息示例](工作流消息示例.md)、[校样标记说明](.agents/skills/koharu-lettering-zh/references/marks.md)和[岗位约定](AGENTS.md)。
 
+## 可选依赖下载
+
+**[打开 GitHub Releases，按需下载依赖](https://github.com/Chai-maomao/shiba-localize/releases/tag/deps-v1)**。克隆 `main` 已包含工作台、脚本和 27 个字体文件。模型和 Python 离线安装包单独发布，不会随源码一起下载。只整理人物稿时无需下载下面三个模型。
+
+| 需要的功能 | 下载文件 | 压缩包大小 |
+| --- | --- | ---: |
+| 清除图中文字并修补背景 | [LaMa 漫画模型](https://github.com/Chai-maomao/shiba-localize/releases/download/deps-v1/shiba-lama.zip) | 190 MB |
+| 自动定位文字区域 | [Koharu 版面检测](https://github.com/Chai-maomao/shiba-localize/releases/download/deps-v1/shiba-layout.zip) | 173 MB |
+| 自动识别日文 | [Hayai OCR 和分词器](https://github.com/Chai-maomao/shiba-localize/releases/download/deps-v1/shiba-ocr.zip) | 587 MB |
+| 离线安装 Python 库，含 CPU 版 PyTorch | [Windows x64 · CPython 3.14](https://github.com/Chai-maomao/shiba-localize/releases/download/deps-v1/shiba-python314-windows-x64.zip) | 290 MB |
+
+只需清底时下载 LaMa 即可。工作流的自动对白识别会同时加载版面检测和 OCR，请配套下载这两项。
+
+1. 从发布页的 **Assets** 选择所需 ZIP。用 PowerShell 的 `Get-FileHash` 计算文件的 SHA-256，与发布页的 `SHA256SUMS.txt` 对照。
+2. 将模型 ZIP 的内容解压到仓库下的 `.agents/资源/运行环境/models/`，保留内部目录结构。以 LaMa 为例，解压后应能看到 `models/mayocream--lama-manga/snapshots/`，不要额外套一层 `shiba-lama/`。
+3. 已有 Koharu 模型缓存时，可将环境变量 `SHIBA_KOHARU_MODELS` 设为包含上述模型目录的绝对路径，或在 `.agents/资源/运行环境/koharu-models.path` 中写入该路径。重新启动工作流即可复用。
+
+### 离线安装 Python 库
+
+已有可用环境可以跳过。离线包适用于 **Windows x64、标准版 CPython 3.14**，不含 Python 解释器、Codex、.NET 或 WebView2。其他平台或 Python 版本请使用匹配的安装包。
+
+把 Python 离线包单独解压，使用工作流所用的 Python 环境，在能看到 `requirements.txt` 和 `wheels/` 的目录打开 PowerShell，执行以下命令。建议在新环境中安装，以免更换现有项目的依赖版本。
+
+```powershell
+python -m pip install --no-index --find-links=./wheels --require-hashes -r requirements.txt
+python -m pip check
+```
+
+模型包保留上游来源及许可说明。Python 包的来源见压缩包中的 `SOURCES.txt`，每个 wheel 保留各自的元数据及许可文件。
+
 ## 其他使用入口
 
 - 在 Windows 中启动 [.agents/desk/bin/柴猫猫工作台.exe](.agents/desk/bin/柴猫猫工作台.exe)，详见[工作台使用说明](.agents/desk/使用说明.md)。
@@ -104,4 +134,4 @@ HTML 包含标记页的画面、局部放大和批注，可离线打开。JSON �
 
 [工作台源码](.agents/desk/src/)包含构建脚本和测试。[技能目录](.agents/skills/)包含岗位说明、脚本和审校界面。
 
-作品、任务记录、备份及本地资源不随仓库分发。字体和拟声偏好由使用者在本机配置。
+作品、任务记录、备份、本机路径和个人选字偏好不随仓库分发。[随附字体](.agents/资源/本地字体/)保留各自的许可和署名。975 圆体和寒蝉全圆体附有 [OFL 许可](.agents/资源/本地字体/字由已激活字体/OFL.txt)。
