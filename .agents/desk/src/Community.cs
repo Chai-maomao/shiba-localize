@@ -33,9 +33,9 @@ internal sealed partial class CommunityWindow : Window {
             if(!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-z]{1,18}$"))throw new InvalidDataException();
             menu.Add(row.S("name"),key);
         }
-        kind.ItemsSource=menu.Keys.ToArray();site.ItemsSource=new[]{"两站","E-Hentai","哔咔"};limit.ItemsSource=new[]{5,10,20,30,50};
+        kind.ItemsSource=menu.Keys.ToArray();site.ItemsSource=new[]{"两站","E-Hentai","哔咔"};limit.ItemsSource=new[]{5,10,18,20,30,50};
         foreach(var control in new[]{kind,site,limit}){control.SelectedIndex=0;control.MinHeight=32;control.Margin=Gap(right:12);}
-        limit.SelectedIndex=1;
+        limit.SelectedItem=18;
         var title=T("社区求汉化榜",22,Ink,true);
         var info=T("按读者留言统计需求。联网更新只读取所选来源，不下载漫画。",13,Gray);info.Margin=Gap(top:6,bottom:14);
         var actions=new WrapPanel{VerticalAlignment=VerticalAlignment.Center};

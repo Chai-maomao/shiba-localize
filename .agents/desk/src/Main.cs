@@ -30,10 +30,13 @@ internal partial class Desk : Window {
         var side=new DockPanel{Background=ColorOf(Styles.Rail),LastChildFill=true};
         var logo=new Image{Source=Icon,Width=39,Height=39,Margin=Gap(right:10)};
         var name=Row(logo,T("柴猫猫汉化",19,Ink,true));name.Margin=new(21,18,0,16);
-        var add=IconButton("\uE710","新建任务",()=>{current=null;error="";source="";translateCover=false;translateSfx=true;Draw();},true);add.Margin=new(18,0,18,14);add.Height=42;
-        var label=T("最近任务",12,Gray,true);label.Margin=Gap(left:24);
+        var add=IconButton("\uE710","新建任务",()=>{showArchived=false;current=null;error="";source="";translateCover=false;translateSfx=true;Draw();},true);add.Margin=new(18,0,18,14);add.Height=42;
+        railTitle=T("最近任务",12,Gray,true);railTitle.Margin=Gap(left:23);
+        archiveSwitch=ButtonFor("已归档",()=>{showArchived=!showArchived;Rail();railScroll.ScrollToTop();},false,true);
+        archiveSwitch.FontSize=12;archiveSwitch.Foreground=ColorOf(Accent);archiveSwitch.MinHeight=28;
+        archiveSwitch.Margin=Gap(right:44);archiveSwitch.Padding=new(4,2,4,2);archiveSwitch.HorizontalAlignment=HorizontalAlignment.Right;
         var reload=ButtonFor(Glyph("\uE72C",14,Gray),RefreshJobs,false,true);reload.HorizontalAlignment=HorizontalAlignment.Right;reload.Margin=Gap(right:15);reload.Padding=new(9,4,9,4);reload.MinHeight=29;reload.ToolTip="刷新任务";
-        var head=Stack(name,add,Layer(label,reload));DockPanel.SetDock(head,Dock.Top);side.Children.Add(head);
+        var head=Stack(name,add,Layer(railTitle,archiveSwitch,reload));DockPanel.SetDock(head,Dock.Top);side.Children.Add(head);
         var env=ButtonFor(Row(light,health),()=>_=Check(),false,true);health.Margin=Gap(left:8);env.Padding=new(5);env.HorizontalContentAlignment=HorizontalAlignment.Left;
         env.ToolTipOpening+=(_,_)=>env.ToolTip=health.ToolTip;env.ToolTip="重新检查 Codex、Python 和工作流";
         var trayAction=IconButton("\uE921","收进系统托盘",()=>{Hide();Notify("工作台已在后台运行。");},false,true);
@@ -41,9 +44,11 @@ internal partial class Desk : Window {
         var local=IconButton("\uE8A5","打开 HTML 校样",()=>ChooseHtml(current),false,true);local.ToolTip="可选择旧任务 B 目录中的 layout.json，本地复查试排";local.HorizontalContentAlignment=HorizontalAlignment.Left;local.Padding=new(5);
         var boardButton=IconButton("\uE8F1","社区求汉化榜",OpenBoard,false,true);
         boardButton.HorizontalContentAlignment=HorizontalAlignment.Left;boardButton.Padding=new(5);
-        var bottom=Stack(ControlsPanel(),env,local,boardButton,trayAction);bottom.Margin=new(18,3,18,8);DockPanel.SetDock(bottom,Dock.Bottom);side.Children.Add(bottom);
+        var space=IconButton("\uEDA2","空间管理",()=>ManageSpace(),false,true);
+        space.ToolTip="按任务查看占用空间，选择要清理的文件";space.Padding=new(5);space.HorizontalContentAlignment=HorizontalAlignment.Left;
+        var bottom=Stack(ControlsPanel(),env,local,boardButton,space,trayAction);bottom.Margin=new(18,3,18,8);DockPanel.SetDock(bottom,Dock.Bottom);side.Children.Add(bottom);
         railList.Margin=new(13,7,13,5);
-        side.Children.Add(new ScrollViewer{Content=railList,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+        railScroll.Content=railList;side.Children.Add(railScroll);
         content.Children.Add(side);
         page.Margin=new(28,22,28,19);Grid.SetColumn(page,1);content.Children.Add(page);AttachSide(content,side);Content=content;
         if(!preview){
@@ -106,13 +111,19 @@ internal partial class Desk : Window {
     }
     void Rail(){
         railList.Children.Clear();taskNames.Clear();
-        var jobs=engine.Recent().ToArray();
+        var all=engine.Recent().ToArray();
+        var archived=all.Where(Archived).Select(j=>j.Dir).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if(archived.Count==0)showArchived=false;
+        railTitle.Text=showArchived?"已归档":"最近任务";
+        archiveSwitch.Visibility=archived.Count>0?Visibility.Visible:Visibility.Collapsed;
+        archiveSwitch.Content=showArchived?"返回最近":$"已归档 {archived.Count}";
+        var jobs=all.Where(j=>archived.Contains(j.Dir)==showArchived).ToArray();
         if(jobs.Length==0){
-            var t=T("还没有任务",13,"#798982");t.Margin=Gap(top:6,left:11);railList.Children.Add(t);
+            var t=T(archived.Count>0?"最近没有任务":"还没有任务",13,"#798982");t.Margin=Gap(top:6,left:11);railList.Children.Add(t);
         }
         var hidden=new List<Job>();
         foreach(var j in jobs){
-            if(j.Dir!=running?.Dir&&j.Dir!=current?.Dir&&HiddenInRail(j)){hidden.Add(j);continue;}
+            if(!showArchived&&j.Dir!=running?.Dir&&j.Dir!=current?.Dir&&HiddenInRail(j)){hidden.Add(j);continue;}
             var active=j.Dir==current?.Dir;
             var title=T(j.Label,14,Ink,true);
             var last=running?.Dir==j.Dir?null:ReadCheckpoint(j);
@@ -133,7 +144,7 @@ internal partial class Desk : Window {
             card.HorizontalContentAlignment=HorizontalAlignment.Stretch;card.Margin=Gap(bottom:4);card.Padding=new(11,10,9,10);
             card.Background=ColorOf(active?"#DCEBE4":"Transparent");
             card.ToolTip=title.Text;taskNames[j.Dir]=(title,card);
-            railList.Children.Add(RecentCard(j,card));
+            railList.Children.Add(RecentCard(j,card,showArchived));
         }
         if(hidden.Count>0)railList.Children.Add(HiddenJobs(hidden));
     }

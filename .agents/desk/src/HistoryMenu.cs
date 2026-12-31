@@ -36,13 +36,40 @@ internal sealed class RemoveHistoryPrompt:Window {
 }
 
 internal partial class Desk {
+    readonly TextBlock railTitle;
+    readonly Button archiveSwitch;
+    readonly ScrollViewer railScroll=new(){HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+    bool showArchived;
+    static string ArchiveMarker(Job job)=>Combine(job.Dir,".desk-archived-v1");
     static string HiddenMarker(Job job)=>Combine(job.Dir,".desk-hidden-v1");
-    bool HiddenInRail(Job job){
+    bool Archived(Job job)=>RailMarker(job,ArchiveMarker(job));
+    bool HiddenInRail(Job job)=>RailMarker(job,HiddenMarker(job));
+    bool RailMarker(Job job,string file){
         if(!DeskId.IsMatch(job.Id))return false;
         try{
-            var file=HiddenMarker(job);
             return Regular(engine.Jobs,true)&&Regular(job.Dir,true)&&Regular(file,false,true)&&new FileInfo(file).Length==0;
         }catch{return false;}
+    }
+    void SetArchived(Job job,bool archive){
+        try{
+            CheckHistoryJob(job);
+            if(archive&&running?.Dir==job.Dir)throw new DeskError("任务结束后可归档对话。");
+            if(archive){
+                if(!Archived(job)){
+                    using var file=new FileStream(ArchiveMarker(job),FileMode.CreateNew,FileAccess.Write,FileShare.None);
+                }
+                if(current?.Dir==job.Dir){current=running;error="";}
+            }else{
+                if(Archived(job))File.Delete(ArchiveMarker(job));
+                showArchived=false;current=job;error="";
+            }
+            Draw();
+            if(!archive&&taskNames.TryGetValue(job.Dir,out var entry))entry.Item2.BringIntoView();
+            ShowHistoryNotice(archive?"对话已归档，可在「已归档」中查看":"已恢复到最近任务");
+        }catch(Exception ex){
+            if(preview)throw;
+            MessageBox.Show(this,ex is DeskError?ex.Message:"无法更改归档状态，请检查任务目录权限。",Title);
+        }
     }
     void HideInRail(Job job){
         CheckHistoryJob(job);
@@ -79,19 +106,29 @@ internal partial class Desk {
         return new Expander{Header=$"已隐藏的任务　{hidden.Count}",Content=list,Foreground=ColorOf(Gray),
             Margin=Gap(top:9,bottom:5,left:3),FontSize=12,HorizontalContentAlignment=HorizontalAlignment.Stretch};
     }
-    FrameworkElement RecentCard(Job job,Button card){
+    FrameworkElement RecentCard(Job job,Button card,bool archived=false){
         if(!DeskId.IsMatch(job.Id))return card;
         var menu=new ContextMenu{FontFamily=FontFamily,FontSize=13,MinWidth=166};
         var rename=new MenuItem{Header="重命名任务…",Icon=Glyph("\uE70F",14,Gray),InputGestureText="F2"};
         rename.Click+=(_,_)=>RenameTask(job);
         menu.Items.Add(rename);
+        var archive=new MenuItem{Header=archived?"取消归档":"归档对话",Icon=Glyph(archived?"\uE7A7":"\uE7B8",14,Gray)};
+        archive.Click+=(_,_)=>SetArchived(job,!archived);
+        menu.Items.Add(archive);
+        var space=new MenuItem{Header="空间管理…",Icon=Glyph("\uEDA2",14,Gray)};
+        space.Click+=(_,_)=>ManageSpace(job);menu.Items.Add(space);
         var hide=new MenuItem{Header="从最近任务隐藏",Icon=Glyph("\uED1A",14,Gray)};
         hide.Click+=(_,_)=>ToggleRecent(job,true);
         var remove=new MenuItem{Header="删除对话记录…",Foreground=ColorOf(Rose),Icon=Glyph("\uE74D",14,Rose)};
         remove.Click+=(_,_)=>ConfirmHistoryRemoval(job,null,this);
-        menu.Items.Add(hide);
+        if(!archived)menu.Items.Add(hide);
         if(!job.AppBase){menu.Items.Add(new Separator());menu.Items.Add(remove);}
-        menu.Opened+=(_,_)=>hide.IsEnabled=running?.Dir!=job.Dir;
+        menu.Opened+=(_,_)=>{
+            hide.IsEnabled=running?.Dir!=job.Dir;
+            archive.IsEnabled=archived||hide.IsEnabled;
+            archive.ToolTip=archive.IsEnabled?(archived?"恢复到最近任务":"保留对话记录、文件和进度"):"任务结束后可归档对话";
+            ToolTipService.SetShowOnDisabled(archive,true);
+        };
         card.ContextMenu=menu;
         var more=ButtonFor(Glyph("\uE712",15,Gray),()=>{},false,true);
         more.HorizontalAlignment=HorizontalAlignment.Right;more.VerticalAlignment=VerticalAlignment.Center;
@@ -115,6 +152,7 @@ internal partial class Desk {
         return button;
     }
     Border? historyNotice;
+    internal void WorkflowReady(string revision)=>ShowHistoryNotice("工作流已更新　"+revision[..8]);
     async void ShowHistoryNotice(string message){
         if(Content is not Grid layout)return;
         if(historyNotice!=null)layout.Children.Remove(historyNotice);
@@ -134,6 +172,7 @@ internal partial class Desk {
             CheckHistoryJob(job);
             bool active=running?.Dir==job.Dir;
             var dialog=new RemoveHistoryPrompt(parent,job,phase,active);
+            if(Archived(job))dialog.HideTask.Visibility=Visibility.Collapsed;
             if(dialog.ShowDialog()!=true)return;
             if(active!=(running?.Dir==job.Dir))throw new DeskError("运行状态已变化。请重新确认删除范围。");
             EraseHistory(job,phase);

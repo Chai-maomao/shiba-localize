@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -125,17 +126,18 @@ const noWorks = "本批没有可统计的作品，请查看采样记录"
 type route struct{ cat, tag, sort string }
 
 func makeRoutes(cats []string, cfg options) []route {
-	var y, r string
+	var topics []string
+	var r string
 	for _, v := range cats {
-		if topicLabel(v) && (y == "" || normalize(v) == normalize(topic.Tag)) {
-			y = v
+		if topicLabel(v) && !slices.Contains(topics, v) {
+			topics = append(topics, v)
 		}
 		if isRaw(v) && r == "" {
 			r = v
 		}
 	}
 	if cfg.TopicCategory != "" {
-		y = cfg.TopicCategory
+		topics = []string{cfg.TopicCategory}
 	}
 	if cfg.RawCategory != "" {
 		r = cfg.RawCategory
@@ -147,19 +149,19 @@ func makeRoutes(cats []string, cfg options) []route {
 		return []route{{"", "生肉", pica.SortLikeMost}, {"", "生肉", pica.SortTimeNewest}}
 	}
 	var out []route
-	if y != "" {
+	for _, y := range topics {
 		out = append(out, route{y, "生肉", pica.SortLikeMost})
 	}
 	if r != "" {
 		out = append(out, route{r, topic.Tag, pica.SortLikeMost})
 	}
-	if y != "" {
+	for _, y := range topics {
 		out = append(out, route{y, "", pica.SortTimeNewest})
 	}
 	if r != "" {
 		out = append(out, route{r, "", pica.SortTimeNewest})
 	}
-	if y == "" && r == "" {
+	if len(topics) == 0 && r == "" {
 		out = append(out, route{"", topic.Tag, pica.SortLikeMost}, route{"", "生肉", pica.SortTimeNewest})
 	}
 	return out
@@ -221,7 +223,10 @@ func collect(c source, cats []string, cfg options, now time.Time, progress func(
 		if cfg.Popular {
 			for _, r := range routes {
 				if r.sort == pica.SortTimeNewest && r.cat != "" && r.tag == "" {
-					routes = append(routes, route{r.cat, "", pica.SortLikeMost})
+					hot := route{r.cat, "", pica.SortLikeMost}
+					if !slices.Contains(routes, hot) {
+						routes = append(routes, hot)
+					}
 				}
 			}
 		}

@@ -129,6 +129,7 @@ internal partial class Desk {
         if(StageFolder(j) is string folder&&FolderAllowed(j,folder))shortcuts.Children.Add(BlueFolder(j,folder,"本岗位工作区"));
         if(FolderAllowed(j,j.Dir))shortcuts.Children.Add(BlueFolder(j,j.Dir,"任务目录"));
         var refresh=SmallAction("刷新列表",Draw);refresh.MinHeight=25;refresh.Padding=new(5,1,5,1);shortcuts.Children.Add(refresh);
+        if(DeskId.IsMatch(j.Id))shortcuts.Children.Add(SmallAction("空间管理",()=>ManageSpace(j)));
         if(!j.AppBase&&j.Phase=="LOCALIZE"&&!j.AtEnd)shortcuts.Children.Add(SmallAction("字体来源",()=>ManageFonts(j)));
         body.Children.Add(shortcuts);
         void Link(WrapPanel row,string title,string path,string type){

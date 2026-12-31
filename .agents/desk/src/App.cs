@@ -4,6 +4,8 @@ internal static class App {
         bool test=argv.Length==2&&argv[0]=="--self-test"&&File.Exists(Combine(AppContext.BaseDirectory,"dev-tests.enabled"));
         try {
             var root=test?GetFullPath(argv[1]):GetFullPath(Combine(AppContext.BaseDirectory,"..","..",".."));
+            string? revision=null;
+            if(!test&&!WorkflowStartup.Reopened(root,out revision))return 1;
             if(test)Engine.TestStorage=Combine(root,"MockProfile");
             var engine=new Engine(root);
             var app=new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};
@@ -11,7 +13,14 @@ internal static class App {
             using var mutex=new Mutex(true,@"Local\ShibaDesk-30bbe08b",out bool first);
             using var opened=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\ShibaDesk-show-30bbe08b");
             if(!first){opened.Set();return 0;}
+            if(revision==null&&!File.Exists(Combine(AppContext.BaseDirectory,"dev-tests.enabled"))){
+                var update=WorkflowStartup.Check(app,root);
+                if(update?.Restart==true)return 0;
+                revision=update?.Commit;
+            }
             var gui=new Desk(engine,false);
+            app.MainWindow=gui;
+            if(revision!=null)gui.Loaded+=(_,_)=>gui.WorkflowReady(revision);
             var handle=ThreadPool.RegisterWaitForSingleObject(opened,(_,_)=>gui.Dispatcher.BeginInvoke(()=>{gui.Show();gui.WindowState=WindowState.Normal;gui.Activate();}),null,-1,false);
             try{return app.Run(gui);}finally{handle.Unregister(null);}
         }catch(Exception e){
@@ -175,6 +184,7 @@ internal static class Tests {
                 again=await engine.Move(again,"approve");
                 job=await engine.Move(again,"reopen");
                 if(job.Phase!="REVIEW")throw new Exception("reopen");
+                await win.TestSpaceManager();
                 File.WriteAllText(Combine(root,"success.txt"),"Passed role overrides and persistence, optional third page, clickable results, multi-stage jump and cancellation, session standby, structured questions, same-session recovery, login prompts, sfx defaults, isolation, restoration, cover toggle, opt-in persistence, cumulative usage and missing usage, community topic and real WebView2 import, token increments, folding, mock account lookup, role routing, node history, rejected setup, single-turn confirmation without a capability question, stages, approval, edit, custom insert, separate text and layout review, scope rejection, stripped body-only delivery, completion, rollback confirmation, old receipt rejection, token preservation, reopen.");
                 app.Shutdown(0);
             }catch(Exception e){File.WriteAllText(Combine(engine.Root,"failure.txt"),e.ToString());app.Shutdown(1);}

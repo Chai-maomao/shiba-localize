@@ -552,7 +552,9 @@ internal partial class Desk{
         view=OpenHistory();CapturePrompt(view,"history.png");
         var back=FindButton(view,"返回当前节点");
         void Confirm(bool accepted){
-            _=Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
+            // A modal window needs a response when loaded even if the desktop
+            // keeps receiving input and never reaches ApplicationIdle.
+            _=Dispatcher.BeginInvoke(DispatcherPriority.Loaded,new Action(()=>{
                 var dialog=view.OwnedWindows.OfType<RollbackPrompt>().Single();
                 if(dialog.Next.IsEnabled)throw new Exception("no consent gate");
                 if(!accepted){dialog.DialogResult=false;return;}
@@ -792,6 +794,20 @@ internal partial class Desk{
         Require(HiddenInRail(j)&&Previous(j,"LOCALIZE").Single().Body=="记录新的进度","hide retains history");
         ToggleRecent(j,false);
         Require(!HiddenInRail(j)&&current==j,"unhide");
+        var before=File.ReadAllBytes(live);
+        var saved=File.ReadAllBytes(Combine(j.Dir,"status.json"));
+        void ChooseArchive(string name)=>taskNames[j.Dir].card.ContextMenu.Items.OfType<MenuItem>()
+            .Single(m=>m.Header.ToString()==name).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        ChooseArchive("归档对话");
+        Require(Archived(Job.Read(j.Dir))&&!HiddenInRail(j)&&!taskNames.ContainsKey(j.Dir)&&current!=j,"archive");
+        archiveSwitch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(showArchived&&taskNames.ContainsKey(j.Dir),"archive listing");
+        taskNames[j.Dir].card.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(current==j&&Archived(j)&&Previous(j,"LOCALIZE").Single().Body=="记录新的进度","read archived");
+        Screenshot(Combine(engine.Root,"archived.png"));
+        ChooseArchive("取消归档");
+        Require(!showArchived&&!Archived(j)&&current==j&&taskNames.ContainsKey(j.Dir),"unarchive");
+        Require(File.ReadAllBytes(live).SequenceEqual(before)&&File.ReadAllBytes(Combine(j.Dir,"status.json")).SequenceEqual(saved),"archive changed job");
         LoadExample(previous);
     }
 }
