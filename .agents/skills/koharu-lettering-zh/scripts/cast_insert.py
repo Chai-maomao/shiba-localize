@@ -7,12 +7,12 @@ import time
 from pathlib import Path
 import re
 
-from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 from PIL import Image
 
 from cast_flow import acceptance, check_path, require, Fault, clone, digest, save
+from output_stage import output_stage
 
 IMAGE = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 LIMIT = 256 * 1024 * 1024
@@ -134,8 +134,8 @@ def publish(tmp, target):
 def japanese(job, root, work, data):
     placement = read_order(work, data, "ja")
     src = check_path(check_path(job / "A",True) / "原稿", True)
-    with TemporaryDirectory(dir=root) as tmp:
-        out = Path(tmp) / "ja"
+    with output_stage(root) as tmp:
+        out = tmp / "ja"
         try:
             count, _ = assemble(out, originals(src, data["size"][0]), work, placement)
         except Fault:

@@ -5,7 +5,6 @@ import json
 import os
 import re
 import sys
-import tempfile
 
 HERE = Path(__file__).resolve().parent
 if __name__ == "__main__":
@@ -15,6 +14,7 @@ from PIL import Image
 from cast_chat import workspace
 from cast_flow import Fault, check_path, load, require
 from cast_insert import IMAGE, image_names
+from output_stage import output_directory
 
 
 def local(work, value, *, optional=False):
@@ -229,7 +229,7 @@ def inspect(work, args):
     temp = work / "临时"
     temp.mkdir(exist_ok=True)
     check_path(temp, True)
-    out = Path(tempfile.mkdtemp(prefix=f"复看-{tag}-", dir=temp))
+    out = output_directory(temp, f"复看-{tag}-")
     visual_proof.export(out, report, crop, original, clean, final, mask, locked)
     return report
 

@@ -1,6 +1,6 @@
 """Reproduce an earlier local layout in a private scratch folder. Never touch the source job."""
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from output_stage import output_stage
 import json,sys
 from cast_flow import check_path,snapshot,clone,Fault
 from cast_trial import attempt,save_trial,explain
@@ -12,8 +12,8 @@ def check(file,dest):
     data,files,fingerprint=snapshot(original/'input')
     dest.mkdir(parents=True,exist_ok=True)
     check_path(dest,True)
-    with TemporaryDirectory(dir=dest,ignore_cleanup_errors=True) as tmp:
-        work=Path(tmp)/'B'
+    with output_stage(dest,ignore_cleanup_errors=True) as tmp:
+        work=tmp/'B'
         work.mkdir()
         clone(original/'input',work/'input',files)
         if snapshot(work/'input')[2]!=fingerprint: raise Fault('CHANGED')

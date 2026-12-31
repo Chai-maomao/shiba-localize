@@ -4,11 +4,11 @@ from hashlib import sha256
 from io import BytesIO
 import os
 from pathlib import Path
-import tempfile
 from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED, ZIP_STORED
 
 from PIL import Image
 from book_check import pages
+from output_stage import output_stage
 from review import data_block
 
 
@@ -128,8 +128,8 @@ def package(root, title, expected, snapshot=None, reader=None, verify_only=False
         # An unrelated or outdated package must never be silently replaced.
         verify(destination, files, hashes)
         return destination, False
-    with tempfile.TemporaryDirectory(prefix=".pack-", dir=root) as tmp:
-        working = Path(tmp) / destination.name
+    with output_stage(root, prefix=".pack-") as tmp:
+        working = tmp / destination.name
         with ZipFile(working, "x", compression=ZIP_DEFLATED, compresslevel=6) as z:
             z.write(root / "zh-cn", "zh-cn/", compress_type=ZIP_STORED)
             for f in files:

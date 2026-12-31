@@ -15,6 +15,7 @@ if __name__ == "__main__":
 
 from cast_trial import parse_layout
 from cast_flow import check_path, snapshot, require, digest, picture, write, Fault, SKILL
+from output_stage import output_stage
 
 
 def text(value):
@@ -182,9 +183,10 @@ def render_once(work, preview, limits):
                     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
                     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe") if x and Path(x).is_file()), None)
     require(browser, "BROWSER")
-    with tempfile.TemporaryDirectory(dir=work, ignore_cleanup_errors=True) as tmp:
+    # Only the published proof and images should inherit the book's ACL.
+    with output_stage(work) as stage, tempfile.TemporaryDirectory(dir=work, ignore_cleanup_errors=True) as tmp:
         root = Path(tmp)
-        proof = root / "proof.html"
+        proof = stage / "proof.html"
         proof.write_text(html, encoding="utf8")
         pdf = root / "print.pdf"
         subprocess.run([browser, "--headless=new", "--disable-gpu", "--disable-extensions",
@@ -193,7 +195,7 @@ def render_once(work, preview, limits):
                         "--print-to-pdf="+str(pdf), proof.as_uri()], check=True, timeout=100,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        product = root / "pages"
+        product = stage / "pages"
         product.mkdir()
         files = []
         with pymupdf.open(pdf) as doc:

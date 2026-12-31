@@ -419,14 +419,14 @@ def declared(job, state):
     require(state["phase"] == "SCOPE", "ORDER")
     state["phase"] = "READ"
     from cast_insert import originals,image_copy,publish
-    from tempfile import TemporaryDirectory
+    from output_stage import output_stage
     source=Path(check_path(job / "source.txt").read_text(encoding="utf8"))
     direct=state["mode"]=="localize"
     if direct:
         state.update(phase="LOCALIZE", version=1, workspace=True)
     root=jobdir(job,state) if direct else job / "A"
-    with TemporaryDirectory(dir=job) as tmp:
-        stage=Path(tmp)/"book"
+    with output_stage(job) as tmp:
+        stage=tmp/"book"
         work=stage/"C"/"临时"/"汉化工作区" if direct else stage
         if direct and state.get("split_editors"):
             work=stage/"S"

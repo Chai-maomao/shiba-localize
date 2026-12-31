@@ -1,6 +1,5 @@
 """File tools for API-only sessions without a shell. Nothing here runs in Codex CLI."""
 from pathlib import Path
-from tempfile import TemporaryDirectory
 import json
 import re
 import shutil
@@ -8,6 +7,7 @@ import shutil
 from cast_flow import check_path, jobdir, require
 from cast_insert import image_names, schedule
 from cast_relay import NAMES
+from output_stage import output_stage
 
 WORK = Path("C/临时/汉化工作区")
 
@@ -41,8 +41,7 @@ def arrange(ws, data):
     records = []
     groups = [part for part in NAMES if data.get(part)]
     require(groups, "EMPTY_BOOK")
-    with TemporaryDirectory(dir=root) as tmp:
-        stage = Path(tmp)
+    with output_stage(root) as stage:
         for part in groups:
             work = folder(stage, part/WORK, True)
             originals = folder(work,"原稿",True)
@@ -97,8 +96,7 @@ def bind(ws,data):
     root=ws.root.parent
     names=data["pages"]
     dest=folder(root,WORK/"交付",True)
-    with TemporaryDirectory(dir=dest) as tmp:
-        stage=Path(tmp)
+    with output_stage(dest) as stage:
         out=folder(stage,"zh-cn",True)
         for i,key in enumerate(names):
             shutil.copyfile(material(ws,key),out/f"{i:03}.jpg")
