@@ -56,8 +56,8 @@ internal sealed class StartChoice : Window {
 
         void Pick(ProductionTarget destination){Target=destination;DialogResult=true;}
         Back=ButtonFor("退出",()=>DialogResult=false);Back.MinWidth=76;Back.IsCancel=true;
-        AppButton=ButtonFor("交给 Codex APP",()=>Pick(ProductionTarget.App));
-        DeskButton=ButtonFor("在工作台中继续",()=>Pick(ProductionTarget.Desk),true);
+        AppButton=ButtonFor("交给 Codex APP",()=>Pick(ProductionTarget.App),primary:true);
+        DeskButton=ButtonFor("在工作台中继续",()=>Pick(ProductionTarget.Desk));
         var actions=new WrapPanel{HorizontalAlignment=HorizontalAlignment.Right};
         foreach(var button in new[]{AppButton,DeskButton}){
             button.Margin=Gap(left:10,top:3,bottom:3);actions.Children.Add(button);
